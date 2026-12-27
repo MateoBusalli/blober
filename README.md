@@ -9,25 +9,41 @@ Il se promène, grimpe sur tes fenêtres et réagit à ce qui se passe sur le PC
 ## Installer
 
 ```sh
-git clone git@github.com:MateoBusalli/blober.git
-cd blober
-./install.sh
+git clone https://github.com/MateoBusalli/blober.git ~/.local/share/blober
+~/.local/share/blober/install.sh
 ```
 
-L'installateur vérifie ce qu'il faut, ajoute Blober au menu des applis et au démarrage de la session, puis le lance. `./install.sh --check` vérifie sans rien changer, `./install.sh --remove` l'enlève.
+L'installateur cherche ce qui manque, montre la commande qui l'installerait et attend ton accord. Il ajoute ensuite Blober au menu des applis et au démarrage, puis le lance. Le dossier doit rester à sa place : si tu le déplaces, relance `install.sh`.
 
-| | |
+| Commande | Effet |
 |---|---|
-| **Obligatoire** | [Hyprland](https://hyprland.org), [Quickshell](https://quickshell.org) 0.3 ou plus, python3, systemd |
-| **En option** | cava (lumières en rythme), dbus-monitor (courrier), une IA compatible OpenAI (discussion) |
+| `./install.sh --check` | Vérifie sans rien changer |
+| `./install.sh --yes` | Installe sans rien demander |
+| `./install.sh --remove` | Retire Blober du menu et du démarrage |
+| `git pull && ./install.sh` | Met à jour |
 
-Avec nix, Quickshell et cava sont récupérés tout seuls au premier lancement. Testé sur NixOS avec Hyprland 0.55.
+### Distributions
+
+| Distribution | Quickshell vient de |
+|---|---|
+| NixOS, ou toute distribution avec nix | nixpkgs, récupéré au premier lancement |
+| Arch, Fedora, Debian (testing, sid), Void | Dépôts officiels |
+| Ubuntu 26.04 | PPA `avengemedia/danklinux` |
+| openSUSE Tumbleweed | Dépôt `home:AvengeMedia:danklinux` |
+
+Ailleurs, installe toi-même [Quickshell](https://quickshell.org) (0.2.1 ou plus) et python3, puis lance `install.sh`. En option : cava (lumières en rythme) et dbus-monitor (courrier).
+
+### Bureaux
+
+Blober est fait pour [Hyprland](https://hypr.land), avec une config en `hyprland.lua` ou en `hyprland.conf` (testé sur 0.55 et 0.57). Sur Sway, il s'affiche et son appli s'ouvre, mais il ne grimpe pas sur les fenêtres et ne les mange pas. GNOME ne permet pas ce genre d'affichage.
+
+S'il ne revient pas au démarrage, ajoute la ligne que l'installateur affiche à la fin.
 
 ## Ce qu'il fait
 
 - **Musique** : il sort ses platines. **Vidéo** : son canapé rouge et du popcorn.
 - **Code** : il s'installe à son bureau. Il guette aussi les compilations, les `git push` et les demandes de mot de passe.
-- **Super+Q** : il avale la fenêtre que tu fermes.
+- **Fermer une fenêtre** : il l'avale, si c'est toi qui la fermes avec ton raccourci (Super+Q ou un autre).
 - **Notifications** : il t'apporte une lettre.
 - **Rappels** : dis-lui « rappelle-moi dans 20 minutes de sortir le linge », il revient avec une pancarte.
 - **Pomodoro** : il bosse avec toi, puis s'étale sur l'écran pour forcer la pause.
@@ -39,6 +55,12 @@ Tout se règle dans son appli : « Blober » dans le menu, ou `./slime.sh app`. 
 ## Discuter avec lui
 
 Clique sur lui et écris. Par défaut, il utilise [Ollama](https://ollama.com) sur ton PC, avec le modèle `llama3.1:8b` (`ollama pull llama3.1:8b`). Pour un autre service, change `url` et `model` dans `config.json`, et mets la clé dans la variable d'environnement `PET_API_KEY`. Sans IA, tout le reste marche.
+
+## Un souci ?
+
+- **Il n'apparaît pas** : `./install.sh --check`, puis `systemctl --user status blober.service`.
+- **Il ne mange pas les fenêtres** : il repère le raccourci lié à `killactive` ou à `hl.dsp.window.close()`. Si le tien passe par une fonction Lua, ajoutes-y `hl.dispatch(hl.dsp.event("slime-close"))`.
+- **Il gêne** : l'interrupteur « Sur l'écran » de son appli le range.
 
 ## Vie privée
 
