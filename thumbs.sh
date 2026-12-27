@@ -9,8 +9,8 @@ one() {
   cy=$((y + h / 2)); [ $h -gt 78 ] && cy=$((y + h - 38)); n="$(basename "$1" .png)"
   [ $n = f_pyramide ] && cx=112 && cy=72
   # Assis sur le canapé et tourné vers nous (ou debout de peur), il est trop grand : cadre plus large, réduit.
-  case $n in bureau|compile|plantage) magick "$1" -background none -gravity NorthWest -crop 121x110+$((x + w / 2 - 60))+$((y + h - 104)) +repage -extent 121x110 -filter box -resize 88x80! "$2/$n.png"; magick "$2/$n.png" -colorspace Gray -colorspace sRGB "$2/${n}_g.png"; return ;;
-    cherche|trouve|disco) magick "$1" -gravity Center -filter box -resize 88x80^ -extent 88x80 "$2/$n.png"; magick "$2/$n.png" -colorspace Gray -colorspace sRGB "$2/${n}_g.png"; return ;; esac
+  case $n in bureau|compile|plantage|rappel) magick "$1" -background none -gravity NorthWest -crop 121x110+$((x + w / 2 - 60))+$((y + h - 104)) +repage -extent 121x110 -filter box -resize 88x80! "$2/$n.png"; magick "$2/$n.png" -colorspace Gray -colorspace sRGB "$2/${n}_g.png"; return ;;
+    cherche|trouve|disco|repos) magick "$1" -gravity Center -filter box -resize 88x80^ -extent 88x80 "$2/$n.png"; magick "$2/$n.png" -colorspace Gray -colorspace sRGB "$2/${n}_g.png"; return ;; esac
   case $n in pause|chut|frayeur) magick "$1" -background none -gravity NorthWest -crop 121x110+$((cx - 60))+$((y + h - 108)) +repage -extent 121x110 -filter box -resize 88x80! "$2/$n.png"; magick "$2/$n.png" -colorspace Gray -colorspace sRGB "$2/${n}_g.png"; return ;; esac
   magick "$1" -background none -gravity NorthWest -crop 88x80+$((cx - 44))+$((cy - 40)) +repage -extent 88x80 "$2/$n.png"
   magick "$2/$n.png" -colorspace Gray -colorspace sRGB "$2/${n}_g.png"

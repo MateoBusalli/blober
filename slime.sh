@@ -18,6 +18,8 @@
 # ./slime.sh drop_           déclenche un drop (flammes) pendant le set de DJ
 # ./slime.sh job bureau   force le boulot (compile, mdp, push, rien ; auto : retour à la normale) | busy : ce qu il a vu
 # ./slime.sh seek true     il gonfle et te cherche (false : trouvé)
+# ./slime.sh remind 1200 "Sortir le linge"   rappel dans N secondes | time : ce qui est prévu
+# ./slime.sh pomodoro 25    séance de concentration (0 : arrête) | skip : passe la pause | mail : simule une notification
 # ./slime.sh mood NOM | melt SEC | tall SEC | split NOMBRE | toss VX VY SPIN
 dir="$(cd "$(dirname "$0")" && pwd)"
 qs() { nix run nixpkgs#quickshell -- "$@"; }

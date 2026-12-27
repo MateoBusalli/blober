@@ -27,6 +27,16 @@ Item {
     readonly property bool hides: phase !== "" && phase !== "swell"
     readonly property real big: Math.min(height / cell * 0.0185, width / cell * 0.0118)
     signal did(string name)
+    // Pause forcée : le même étalement, mais il reste là, les yeux mi-clos, avec un compte à rebours. Clavier et souris s'arrêtent sur lui.
+    property bool rest: false
+    property string countdown: ""
+    signal skip()
+    signal later()
+    readonly property bool shows: rest && phase === "seek"
+    property bool demo: false                    // aperçu : ne prend ni souris ni clavier
+    readonly property bool blocks: !demo && rest && phase === "seek"
+    function lie() { if (phase || !host.pet.body) return false; start(); rest = phase !== ""; return rest }
+    function rise() { if (!rest) return; rest = false; if (phase === "swell") { host.pet.gesture = ""; phase = "" } else if (phase) { phase = "shrink"; t = 0; lid = 0; lens = 0 } }
 
     function start() {
         const p = host.pet; if (phase || !p.body || p.body.grab) return
@@ -34,8 +44,8 @@ Item {
         phase = "swell"; t = 0; lens = 0; shock = 0; bang = 0; eye = Qt.point(0, 0); lid = 0
         if (!p.asleep) p.startScene("gonfle")
     }
-    function found() { if (phase === "swell") { host.pet.gesture = ""; phase = "" } else if (phase === "grow" || phase === "seek" || phase === "doze") { phase = "found"; t = 0; lid = 0; did("trouve") } }
-    function stop() { phase = ""; t = 0 }
+    function found() { if (rest) return; if (phase === "swell") { host.pet.gesture = ""; phase = "" } else if (phase === "grow" || phase === "seek" || phase === "doze") { phase = "found"; t = 0; lid = 0; did("trouve") } }
+    function stop() { phase = ""; t = 0; rest = false }
     function spring(t, f, d) { return t <= 0 ? 0 : 1 - Math.exp(-d * t) * (Math.cos(f * t) + d / f * Math.sin(f * t)) }
     function lay(k, wide, high) {                // k : 0 cube, 1 tout l'écran (avec de la marge : aucun bord visible)
         const a = from, W = width * 1.14, H = height * 1.2, w = a.width + (W - a.width) * wide, h = a.height + (H - a.height) * high
@@ -53,14 +63,14 @@ Item {
         }
         if (phase === "grow") {
             lay(spring(t, 4, 8), spring(t, 6.5, 6), spring(t - 0.06, 6.5, 6)); wobble = 3.5 * Math.max(0, 1 - t / 1.3)
-            if (t > 1.2) { phase = "seek"; t = 0; nextGoal = 0.9; did("cherche") }
+            if (t > 1.2) { phase = "seek"; t = 0; nextGoal = 0.9; did(rest ? "repos" : "cherche") }
         } else if (phase === "seek") {
-            lay(1, 1, 1); wobble = 0; lens = soft(lens, t > 0.25 ? 1 : 0, 9)
+            lay(1, 1, 1); wobble = 0; lens = rest ? 0 : soft(lens, t > 0.25 ? 1 : 0, 9)
             if (t > nextGoal) { const last = goal.x; goal = Qt.point(last > 0 ? -0.35 - 0.65 * Math.random() : 0.35 + 0.65 * Math.random(), Math.random() * 1.6 - 0.8); nextGoal = t + 1.1 + 1.9 * Math.random() }
             eye = Qt.point(soft(eye.x, goal.x, 5), soft(eye.y, goal.y, 5))
             if (clock > nextBlink + 0.13) nextBlink = clock + 2 + 4 * Math.random()
-            lid = soft(lid, clock > nextBlink ? 1 : 0, 40)
-            if (t > 90) { phase = "doze"; t = 0 }                        // personne : il pique du nez, et l'image se repose aussi
+            lid = soft(lid, clock > nextBlink ? 1 : rest ? 0.5 : 0, rest ? 12 : 40); if (rest) wobble = 0.8
+            if (t > 90 && !rest) { phase = "doze"; t = 0 }                        // personne : il pique du nez, et l'image se repose aussi
         } else if (phase === "doze") {
             lid = soft(lid, 1, 2); lens = soft(lens, 0, 1.5); eye = Qt.point(soft(eye.x, 0, 1), soft(eye.y, 0.9, 1))
         } else if (phase === "found") {
@@ -76,7 +86,7 @@ Item {
         }
     }
     FrameAnimation { running: !!seek.phase && !seek.manual && seek.phase !== "doze" && seek.phase !== "seek"; onTriggered: seek.advance(Math.min(0.04, frameTime)) }
-    Timer { interval: 33; repeat: true; running: !seek.manual && (seek.phase === "seek" || (seek.phase === "doze" && seek.t < 8));      // endormi : image figée, plus rien à calculer
+    Timer { interval: seek.rest ? 66 : 33; repeat: true; running: !seek.manual && (seek.phase === "seek" || (seek.phase === "doze" && seek.t < 8));      // endormi : image figée, plus rien à calculer
         onTriggered: seek.advance(interval / 1000) }
 
     ShaderEffect {
@@ -92,5 +102,24 @@ Item {
         readonly property real wobble: seek.wobble
         readonly property real shock: seek.shock
         readonly property real bang: seek.bang
+    }
+    MouseArea { anchors.fill: parent; visible: seek.blocks; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: e => { e.accepted = true } }
+    Column {
+        visible: seek.shows; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.125; spacing: 2
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: seek.countdown; color: "#f6fafa"; font { family: "DepartureMono Nerd Font"; pixelSize: Math.max(8, Math.round(seek.height * 0.077)) } }
+    }
+    Text { visible: seek.shows && !seek.demo; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.67; text: "Pause. Lève-toi, bois un coup."; color: "#d4e8ea"; font { family: "DepartureMono Nerd Font"; pixelSize: Math.max(8, Math.round(seek.height * 0.022)) } }
+    component Way: Rectangle {
+        property alias label: name.text
+        signal hit()
+        width: name.width + 36; height: 42; color: over.hovered ? "#527f95" : "#2f4a60"; border { color: "#24364e"; width: 2 }
+        Text { id: name; anchors.centerIn: parent; color: "#eef6f6"; font { family: "DepartureMono Nerd Font"; pixelSize: 16 } }
+        HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: parent.hit() }
+    }
+    Row {
+        visible: seek.blocks; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 34 } spacing: 14
+        Way { label: "Encore 5 minutes"; onHit: seek.later() }
+        Way { label: "Passer la pause (Échap)"; onHit: seek.skip() }
     }
 }

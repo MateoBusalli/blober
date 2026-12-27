@@ -3,7 +3,7 @@
 // R / L : main [x, y, z] depuis le centre du corps ; prop / propL : [numéro d'objet, avancement] ; turn : [lacet, tangage, roulis].
 // face, gaze [x, y], sx, sy, lean, yaw (angle direct), tall, lift (hauteur de vol), hop, beam, juggle.
 var LOUPE = 1, CARNET = 2, TASSE = 3, TORCHE = 4, PLOT = 5, SACHET = 6, DONUT = 7, JOURNAL = 8, COMBINE = 9, PARAPLUIE = 10, PLAQUE = 11,
-    MENOTTES = 12, FLEUR = 13, CRAYON = 14, JUMELLES = 15, BALLON = 16, MICRO = 17, POPCORN = 20, CADENAS = 21, CLE = 22, COLIS = 23, MANETTE = 24, VENTILO = 25, PILE = 26, PRISE = 27
+    MENOTTES = 12, FLEUR = 13, CRAYON = 14, JUMELLES = 15, BALLON = 16, MICRO = 17, POPCORN = 20, CADENAS = 21, CLE = 22, COLIS = 23, MANETTE = 24, VENTILO = 25, PILE = 26, PRISE = 27, LETTRE = 28, PANCARTE = 29, SACOCHE = 30
 var FORMS = { boule: 1, cylindre: 2, pyramide: 3, coeur: 4, etoile: 5, donut: 6, chat: 7, fantome: 8, canard: 9, cactus: 10, champignon: 11, fusee: 12 }
 // Rétrécissement du chapeau et largeur du visage, selon la forme
 var HATS = { chat: 0.3, pyramide: 0.24, etoile: 0.18, fusee: 0.3, canard: 0.16, cactus: 0.14, fantome: 0.1 }
@@ -182,6 +182,22 @@ var SCENES = {
     chuchote: { T: 3.6, f: (u, T, c) => ({ R: [5, -7, 30], face: u > 0.7 && u < 2.8 && sin(u * 17) > 0 ? "talk" : "peer", gaze: [0.9 * sin(u * 1.9), 0], lean: 3 * sin(u * 1.9), fx: u > 0.8 && c.every(0.9) ? ["points", 18, 24, 0.8, 6, 10] : null }) },
     libre: { T: 1.9, f: (u, T, c) => { if (c.at(0.5)) { c.push(0, 170); c.emit("vapeur", 0, 8, 0.9, 0, 18) }                                      // la voie est libre : il se redéploie
         return { face: u < 0.5 ? "peer" : "happy", gaze: [0, 0], free: true, L: u > 0.5 ? [-32, 20, 10] : null, R: u > 0.5 ? [32, 20, 10] : null } } },
+    // --- le courrier et les rappels (Bell.qml)
+    courrier: { T: 5, f: (u, T, c) => { const k = Math.min(1, u / 1.4), far = 1 - k, got = u >= 1.4, read = ramp(u, 1.8, 2.3)                        // une lettre tombe du haut de l'écran, il l'attrape au vol
+        if (c.at(1.4)) { c.take(LETTRE); c.emit("eclat", 27, 40, 0.4, 0, 20) }
+        return { air: got ? null : { id: LETTRE, x: 27 + 46 * far * sin(k * 10), y: 33 + (c.top + 10) * far, rot: 0.7 * far * Math.cos(k * 10) }, R: u < 0.7 ? null : mix([27, 28, 16], [25, -17, 31], read), prop: got ? [LETTRE, 0] : null, turn: [0.15 * sin(u * 2), 0, got ? 0.3 * (1 - read) + 0.08 * sin(u * 3) : 0],
+            gaze: got ? [0.7 * read, read > 0.5 ? (u > 3.8 ? 0 : 1.3) : -1] : [0.5 + 0.8 * far * sin(k * 10), -1.5], face: u < 1.4 ? "surprised" : u < 1.8 ? "happy" : u < 3.8 ? "peer" : "smirk", sy: u > 1.1 && u < 1.6 ? 1.1 : 1, tall: got ? 0 : 0.7 } } },
+    facteur: { T: 6, f: (u, T, c) => { const dig = pulse(u, 0.5, 1.4, 0.25), give = ramp(u, 1.4, 1.9), hat = pulse(u, 2.2, 3.1, 0.25)                    // il fouille sa sacoche et te tend ta lettre
+        return { L: [-30, -4, 19], propL: [SACOCHE, 0], turnL: [0.2, 0, 0.06 * sin(u * 2) + 0.12 * dig * sin(u * 24)], R: u < 0.5 ? null : mix([-18, -8, 30], [24, -16 + 1.5 * sin(u * 4), 32], give), prop: u > 1.3 ? [LETTRE, 0] : null, turn: [0.12 * sin(u * 1.6), 0, 0.12], tip: 5 * hat,
+            face: u < 1.4 ? "focused" : u > 2.2 && u < 3.4 && sin(u * 16) > 0 ? "talk" : u > 4.6 ? "smirk" : "bored", gaze: u < 1.4 ? [-1, 1.3] : [0, 0], lean: -4 * dig } } },
+    ouvre: { T: 3.4, f: (u, T, c) => { const k = ramp(u, 0.2, 0.55)                                                                                // clic sur la lettre : elle s'ouvre
+        if (c.at(0.55)) for (let i = 0; i < 6; i++) c.emit(i % 2 ? "coeur" : "etoile", 24 + c.rand(-6, 6), -2, 1.5, c.rand(-34, 34), c.rand(40, 80), -40)
+        return { R: [24, -17, 32], prop: [LETTRE, k], turn: [0, 0, 0.06 * sin(u * 5)], face: u < 0.55 ? "focused" : u < 1.1 ? "surprised" : "happy", gaze: u < 1.1 ? [0.7, 1.2] : [0, 0], sy: 1 + (u > 0.55 ? 0.03 * sin(u * 9) : 0) } } },
+    rappel: { T: 1e9, f: (u, T, c) => { const v = u % 7, wave = v > 5.4 ? sin((v - 5.4) * 12) : 0, k = ramp(u, 0, 0.4)                               // sa pancarte, jusqu'à ce qu'on clique
+        if (c.at(0.1)) c.push(0, 150)
+        return { free: true, R: [30, -8 + 12 * k + 2 * wave, 18], L: [-30, -8 + 12 * k - 2 * wave, 18], prop: [PANCARTE, 0], turn: [0, 0, 0.012 * sin(u * 1.7) + 0.045 * wave], yaw: -0.2, lean: 2.5 * wave, face: v < 1.4 && sin(u * 16) > 0 ? "talk" : wave ? "annoyed" : "bored", gaze: v > 3 && v < 4.4 ? [0, -1.4] : [0, 0] } } },
+    compris: { T: 2.2, f: (u, T, c) => { if (c.at(0.1)) c.push(0, 180)
+        return { free: true, R: u < 1.7 ? [27, 21, 15] : null, face: "happy", gaze: [0, 0], tip: 3 * pulse(u, 0.4, 1.4, 0.3) } } },
     // --- le boulot (Work.qml). c.desk(x, y, z) : un point du bureau, tourné comme lui ; o.screen : 0 il code, 1 plantage, 2 ça compile
     bureau: { T: 1e9, f: (u, T, c) => { const s = c.side, build = c.show.build, D = c.desk, v = u % 31, beat = Math.floor(u * 9)
         const o = { tall: 0.85, yaw: 0.5 * s - 0.2, L: D(-11, 21, 31), R: D(7, 21, 31), face: "focused", gaze: [0.3 * s, 1.2], sy: 1 + 0.01 * sin(u * 1.8), screen: build ? 2 : 0 }
@@ -325,11 +341,11 @@ var IDEAS = ["loupe", "loupe", "carnet", "carnet", "torche", "indice", "preuve",
 // Clic sur un objet tenu -> réaction ; tous peuvent aussi être volés en les tirant.
 // Scènes qui sortent un décor : 1 set de DJ, 2 canapé
 var SETS = { dj: 1, disco: 1, lacher: 1, drop: 1, canape: 2, chut: 2, frayeur: 2, bureau: 3, plantage: 3 }
-var PROP_POKES = { 20: "frayeur", 1: "sursaut", 2: "dessin", 3: "brule", 4: "panne", 6: "cling", 7: "vole_bouchee", 9: "raccroche", 10: "rafale", 11: "eblouit", 13: "pollen", 15: "sursaut", 17: "larsen", 21: "motus" }
+var PROP_POKES = { 20: "frayeur", 1: "sursaut", 2: "dessin", 3: "brule", 4: "panne", 6: "cling", 7: "vole_bouchee", 9: "raccroche", 10: "rafale", 11: "eblouit", 13: "pollen", 15: "sursaut", 17: "larsen", 21: "motus", 28: "ouvre" }
 // Clic sur lui pendant une scène.
 var POKES = { bureau: "plantage", mdp: "motus", dj: "lacher", canape: "chut", danse: "toupie", jongle: "rate", baille: "gobe", hoquet: "sursaut", muscles: "degonfle", rit: "chatouille", etire: "chatouille", epie: "grille", amoureux: "merci", applaudit: "salut" }
 // Prise de chaque objet : milieu (repère de l'objet) et rayon, pour la souris et la chute.
-var GRIPS = { 1: [0, 13, 13], 2: [0, 8, 11], 3: [-7, 1, 9], 4: [3, 0, 9], 5: [0, 6, 8], 6: [0, -9, 10], 7: [-1, 7, 9], 8: [-17, 7, 16], 9: [0, 0, 10], 10: [0, 16, 22], 11: [0, 7, 9], 12: [0, -11, 10], 13: [0, 7, 11], 15: [-12, 1, 16], 16: [0, 34, 14], 17: [0, 2, 8], 18: [0, 0, 7], 19: [0, 0, 17], 20: [0, 0, 10], 21: [0, 5, 10], 22: [-4, 0, 8], 23: [0, 4, 12], 24: [-12, 0, 13], 25: [0, 12, 12], 26: [0, 4, 9], 27: [0, 0, 8] }
+var GRIPS = { 1: [0, 13, 13], 2: [0, 8, 11], 3: [-7, 1, 9], 4: [3, 0, 9], 5: [0, 6, 8], 6: [0, -9, 10], 7: [-1, 7, 9], 8: [-17, 7, 16], 9: [0, 0, 10], 10: [0, 16, 22], 11: [0, 7, 9], 12: [0, -11, 10], 13: [0, 7, 11], 15: [-12, 1, 16], 16: [0, 34, 14], 17: [0, 2, 8], 18: [0, 0, 7], 19: [0, 0, 17], 20: [0, 0, 10], 21: [0, 5, 10], 22: [-4, 0, 8], 23: [0, 4, 12], 24: [-12, 0, 13], 25: [0, 12, 12], 26: [0, 4, 9], 27: [0, 0, 8], 28: [0, 5, 10], 29: [-30, 60, 30], 30: [0, -9, 10] }
 // Ce qui peut tomber de son trench quand on le secoue
 var POCKET = [LOUPE, CARNET, TORCHE, SACHET, DONUT, COMBINE, PLAQUE, MENOTTES, JUMELLES]
 var BALLON_ID = BALLON, OEUF = 18, PELOTE = 19, CAISSE = COLIS

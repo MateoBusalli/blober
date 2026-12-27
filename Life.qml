@@ -97,7 +97,7 @@ Item {
             minimumSize: life.full; maximumSize: life.full
             onClosed: life.close()
             readonly property alias ui: ui
-            App { id: ui; anchors.fill: parent; opacity: life.phase === "open" ? 1 : 0.004; ready: life.phase === "open"; saved: life.saved; file: life.file; onClosing: life.close(); onDragging: real.startSystemMove(); Component.onCompleted: begin.start() }
+            App { id: ui; anchors.fill: parent; opacity: life.phase === "open" ? 1 : 0.004; ready: life.phase === "open"; saved: life.saved; file: life.file; bell: life.host.bell; onClosing: life.close(); onDragging: real.startSystemMove(); Component.onCompleted: begin.start() }
             Timer { id: begin; interval: 400; onTriggered: ui.preview.play(ui.picked) }
         }
     }

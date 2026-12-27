@@ -8,6 +8,7 @@ import "faces.js" as Faces
 import "scenes.js" as Scenes
 import "gulp.js" as Gulp
 import "library.js" as Library
+import "when.js" as When
 
 ShellRoot {
     readonly property Item pet: host.pet
@@ -38,7 +39,7 @@ ShellRoot {
                 lock.connected = false; lock.connected = true
             }
         }
-        readonly property var refs: ({ saved: saved, file: file, chat: chat, brain: brain, media: media, meal: meal, idle: idle, wheel: wheel, work: work, perch: perch, pulse: pulse })
+        readonly property var refs: ({ saved: saved, file: file, chat: chat, brain: brain, media: media, meal: meal, idle: idle, wheel: wheel, work: work, perch: perch, pulse: pulse, bell: bell })
 
         // Plein écran et transparent : seuls le slime et sa bulle reçoivent la souris (mask).
         anchors { top: true; bottom: true; left: true; right: true }
@@ -46,13 +47,13 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "slime"
-        WlrLayershell.keyboardFocus: chat.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: seek.blocks ? WlrKeyboardFocus.Exclusive : chat.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         mask: Region {
             item: host.away ? null : pet
             Region { item: chat.open ? chat : null }
             Region { item: thing.visible && !host.away ? thing : null }
             Region { item: wheel.open ? wheel : null }
-            Region { item: anywhere.visible ? anywhere : null }
+            Region { item: anywhere.visible ? anywhere : seek.blocks ? seek : null }
         }
 
         HyprlandFocusGrab { windows: [win]; active: chat.open; onCleared: chat.open = false }
@@ -76,6 +77,11 @@ ShellRoot {
                 property bool flames: true
                 property bool quake: true
                 property bool pulse: true        // batterie, chaleur, micro, caméra, jeux (Pulse.qml)
+                property bool mail: true         // apporte les notifications (Bell.qml)
+                property int focus: 25           // séance de concentration et pause, en minutes
+                property int rest: 5
+                property real focusUntil: 0      // fin de la séance en cours
+                property list<string> reminders: []      // « instant|texte »
                 property bool climb: true        // grimpe sur les bords des fenêtres (Perch.qml)
                 property list<string> seen: []   // animations débloquées (library.js)
             }
@@ -86,8 +92,14 @@ ShellRoot {
         property bool forced: false                  // recherche lancée par commande
         // Pas pendant une vidéo, un plein écran (jeu, présentation) ou s'il est occupé.
         Timer { interval: 3000; repeat: true; triggeredOnStart: true; running: gone.isIdle && !seek.phase && !pet.disco; onTriggered: if (win.free()) seek.start() }
-        function free() { const f = Hyprland.focusedMonitor, s = f ? f.activeWorkspace : null; return !life.phase && !chat.open && !meal.busy && !brain.busy && !(media.kind === "video" && !media.paused) && !(s && s.hasFullscreen) && pet.body && pet.body.grounded && !pet.body.grab && !work.secret }
-        Work { id: work; active: saved.work && saved.awake; resting: idle.isIdle || gone.isIdle; energy: saved.energy; monitor: win.screen ? win.screen.name : "" }
+        function free() { if (bell.focusing || bell.resting || bell.notice) return false; const f = Hyprland.focusedMonitor, s = f ? f.activeWorkspace : null; return !life.phase && !chat.open && !meal.busy && !brain.busy && !(media.kind === "video" && !media.paused) && !(s && s.hasFullscreen) && pet.body && pet.body.grounded && !pet.body.grab && !work.secret }
+        Work { id: work; active: saved.work && saved.awake; resting: idle.isIdle || gone.isIdle; energy: saved.energy; monitor: win.screen ? win.screen.name : ""; session: bell.focusing }
+        Bell {
+            id: bell; saved: win.refs.saved; file: win.refs.file; brain: win.refs.brain; listening: saved.mail && saved.awake
+            // En appel, en plein écran ou devant une vidéo, il ne couvre rien : juste sa pancarte.
+            onPause: { const s = win.screen ? Hyprland.monitors.values.find(m => m.name === win.screen.name) : null, busy = pulse.shy || pulse.game || (media.kind === "video" && !media.paused) || (s && s.activeWorkspace && s.activeWorkspace.hasFullscreen); if (chat.open) chat.open = false; if (busy || host.away || !seek.lie()) { restUntil = 0; say("Pause ! " + saved.rest + " minutes, lève-toi.") } }
+            onResume: seek.rise()
+        }
         Pulse { id: pulse; active: saved.pulse && saved.awake; monitor: win.screen ? win.screen.name : "" }
         Perch { id: perch; active: saved.climb && saved.awake && !life.phase; cell: pet.px; wide: win.width; high: win.height; screenX: win.screen ? win.screen.x : 0; screenY: win.screen ? win.screen.y : 0; monitor: win.screen ? win.screen.name : "" }
         Brain { id: brain }
@@ -123,7 +135,7 @@ ShellRoot {
 
         IpcHandler {
             target: "pet"
-            function ask(text: string): void { chat.open = true; brain.ask(text) }
+            function ask(text: string): void { chat.open = true; if (!bell.hear(text)) brain.ask(text) }
             function open(): void { chat.open = true }
             function close(): void { chat.open = false }
             function answer(): string { return brain.error || brain.answer }
@@ -143,6 +155,14 @@ ShellRoot {
             }
             function disco(on: bool): string { if (on) pet.rave(); else pet.lightsOut(); return "disco " + pet.disco + " salle " + pet.glam.toFixed(2) + " taille " + pet.giant.toFixed(2) }
             function arrive(): void { win.here = true; pet.arrive() }
+            function remind(seconds: int, text: string): void { bell.remind(Date.now() + seconds * 1000, text) }
+            function pomodoro(minutes: int): void { if (minutes > 0) bell.begin(minutes); else bell.stop() }          // 0 : arrête
+            function mail(): void { bell.mails++; pet.nextMail = 0 }
+            // Pour les essais : la fin de la séance ou de la pause dans N secondes.
+            function hurry(seconds: int): void { if (bell.focusing) saved.focusUntil = Date.now() + seconds * 1000; else if (bell.resting) bell.restUntil = Date.now() + seconds * 1000 }
+            function skip(): void { bell.endRest(false) }
+            function time(): string { return (bell.focusing ? "séance " : bell.resting ? "pause " : "libre ") + When.digits(bell.remains) + " étalé " + (seek.rest ? seek.phase : "non") + " rappels " + bell.list.map(r => Math.round((r.at - Date.now()) / 1000) + "s " + r.text).join(" ; ") + " pancarte " + (bell.notice ? bell.notice.text : "-") + " courrier " + bell.mails + "/" + pet.delivered }
+            function understand(text: string): string { const w = When.parse(text, Date.now()); return !w ? "IA" : w.kind + (w.at ? " " + Qt.formatDateTime(new Date(w.at), "ddd hh:mm:ss") : "") + (w.minutes !== undefined ? " " + w.minutes + " min" : "") + (w.text !== undefined ? " [" + w.text + "]" : "") }
             function climb(): void { pet.nextClimb = 0; pet.nextIdea = pet.clock + 6 }
             function leave(): void { pet.leave() }
             // Fenêtres inventées pour les essais : "x y l h f,x y l h t" (t : en tuile, f : flottante) ; vide = les vraies.
@@ -209,13 +229,13 @@ ShellRoot {
             z: 0.5
             cell: saved.zoom / win.devicePixelRatio
             energy: saved.energy; flames: saved.flames; quake: saved.quake
-            saved: win.refs.saved; file: win.refs.file; chat: win.refs.chat; brain: win.refs.brain; media: win.refs.media; meal: win.refs.meal; idle: win.refs.idle; wheel: win.refs.wheel; work: win.refs.work; perch: win.refs.perch; pulse: win.refs.pulse
+            saved: win.refs.saved; file: win.refs.file; chat: win.refs.chat; brain: win.refs.brain; media: win.refs.media; meal: win.refs.meal; idle: win.refs.idle; wheel: win.refs.wheel; work: win.refs.work; perch: win.refs.perch; pulse: win.refs.pulse; bell: win.refs.bell
         }
 
         // Plein disco : un clic n'importe où l'arrête (les premiers instants ne comptent pas, on vient de cliquer cinq fois).
         MouseArea { id: anywhere; anchors.fill: parent; z: 2.5; visible: pet.disco && !host.away; acceptedButtons: Qt.AllButtons; onPressed: if (pet.clock - pet.discoAt > 1.2) pet.lightsOut() }
 
-        Seek { id: seek; anchors.fill: parent; z: 3; host: host; onDid: name => host.did(name) }
+        Seek { id: seek; anchors.fill: parent; z: 3; host: host; onDid: name => host.did(name); countdown: When.digits(bell.remains); onSkip: bell.endRest(false); onLater: bell.later(5); onBlocksChanged: if (blocks) forceActiveFocus(); Keys.onEscapePressed: if (blocks) bell.endRest(false) }
 
         // Devant lui : ce qui s'est décollé et file dans sa bouche.
         Cloth { anchors.fill: parent; z: 1; meal: meal; front: 1 }
@@ -275,7 +295,7 @@ ShellRoot {
                     color: "#fbcca2"
                     selectionColor: "#804a41"
                     font { family: "monospace"; pixelSize: 13 }
-                    onAccepted: if (!brain.busy) { brain.ask(text); text = "" }
+                    onAccepted: if (!brain.busy) { if (!bell.hear(text)) brain.ask(text); text = "" }
                     Keys.onEscapePressed: chat.open = false
                     Text {
                         visible: !input.text

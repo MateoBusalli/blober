@@ -86,12 +86,16 @@ float desk(vec3 q) {
     vec3 b = q - vec3(-2.0, 18.7, 35.5); put(d, box(b, vec3(14.0, 0.8, 9.0), 0.4), 22, METAL, b);
     vec3 l = q - vec3(-2.0, 19.2, 44.5); l.yz = rot(l.yz, -LID); put(d, box(l - vec3(0.0, 8.0, 0.0), vec3(14.0, 8.2, 0.7), 0.4), 23, METAL, l);
     // tasse et canard en plastique : on lui explique le bug
-    vec3 c = q - vec3(-28.0, 21.6, 40.0);
+    vec3 c = q - vec3(-28.0, 21.6, sound.z > 0.5 ? 400.0 : 40.0);          // pendant une séance, le minuteur prend sa place
     put(d, max(cylY(c, 3.6, 3.8), -cylY(c - vec3(0.0, 1.2, 0.0), 2.8, 3.8)), 0, WHITE, c); put(d, length(vec2(length(c.xy - vec2(-4.0, 0.0)) - 2.0, c.z)) - 0.7, 0, WHITE, c);
     put(d, cylY(c - vec3(0.0, 1.6, 0.0), 3.0, 0.6), 0, BROWN, c);
     vec3 k = q - vec3(27.0, 20.4, 40.0);
     put(d, (length(k / vec3(4.6, 2.9, 3.6)) - 1.0) * 2.9, 0, YELLOW, k); put(d, length(k - vec3(1.6, 4.4, 1.0)) - 2.6, 25, YELLOW, k - vec3(1.6, 4.4, 1.0));
     put(d, box(k - vec3(2.4, 4.0, 3.8), vec3(1.2, 0.6, 1.2), 0.4), 0, SOFA + 1, k);
+    if (sound.z > 0.5) {                                 // minuteur tomate : une séance est en cours
+        vec3 m = q - vec3(-29.0, 22.6, 42.0);
+        put(d, (length(m * vec3(1.0, 1.15, 1.0)) - 5.2) * 0.9, 26, RED, m); put(d, length((m - vec3(0.0, 4.6, 0.0)) * vec3(0.5, 1.6, 0.5)) - 1.3, 0, 31, m);                      // 31 : vert, comme dans body.frag
+    }
     // chaise de bureau
     vec3 s = q - vec3(0.0, 0.0, -28.0); s.z += 0.004 * s.x * s.x;
     put(d, box(s - vec3(0.0, 38.0, 0.0), vec3(25.0 - 0.10 * abs(s.y - 34.0), 25.0, 3.4), 3.0) * 0.9, 24, BLACK, s);
@@ -174,6 +178,7 @@ int detail(int c, vec3 n) {
     }
     if (gPart == 24) return n.z > 0.5 ? (abs(abs(q.x) - 15.0) < 0.8 ? 41 : c) : c;
     if (gPart == 25) return q.z > 1.2 && abs(abs(q.x) - 1.1) < 0.5 && abs(q.y - 0.6) < 0.7 ? 8 : c;
+    if (gPart == 26) return abs(q.y + 0.4) < 0.7 && mod(atan(q.x, q.z) * 4.0 + time * 0.5, 1.0) < 0.4 ? 30 : c;
     if (gPart == 11) return abs(q.y - 5.4) < 0.8 ? 30 : q.y > -3.0 && q.y < 2.5 ? 47 : c;
     return c;
 }

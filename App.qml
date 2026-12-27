@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "library.js" as Library
+import "when.js" as When
 
 // Son appli : réglages et collection. C'est lui, étalé en fenêtre.
 Item {
@@ -9,6 +10,7 @@ Item {
     readonly property int page_: app.page === "reglages" ? 0 : 1
     property var saved
     property var file
+    property var bell                            // rappels et séances (Bell.qml)
     property bool ready: true
     property string page: "collection"
     property string kind: "tout"
@@ -132,6 +134,7 @@ Item {
         Row {
             x: 24; y: 36; spacing: 8
             Tab { label: "Collection"; art: ["###.###", "#.#.#.#", "###.###", ".......", "###.###", "#.#.#.#", "###.###"]; on: app.page === "collection"; onHit: app.page = "collection" }
+            Tab { label: "Temps"; art: ["#######", ".#...#.", "..###..", "...#...", "..#.#..", ".#.#.#.", "#######"]; on: app.page === "temps"; onHit: app.page = "temps" }
             Tab { label: "Réglages"; art: ["...#...", ".#####.", ".##.##.", "##...##", ".##.##.", ".#####.", "...#..."]; on: app.page === "reglages"; onHit: app.page = "reglages" }
         }
         Tab { id: shut; x: parent.width - width - 24; y: 36; danger: true; art: ["#.....#", "##...##", ".##.##.", "..###..", ".##.##.", "##...##", "#.....#"]; onHit: app.closing() }
@@ -198,6 +201,65 @@ Item {
             }
         }
 
+        // --- temps : concentration et rappels
+        Rectangle {
+            id: temps
+            readonly property bool going: !!app.bell && app.bell.focusing
+            property int wait: 20
+            function add() {
+                const t = say.text.trim(), w = When.parse(t, Date.now()) ?? When.parse("rappelle-moi " + t, Date.now())
+                if (w && w.kind === "reminder") app.bell.remind(w.at, w.text); else app.bell.remind(Date.now() + wait * 60000, t)
+                say.text = ""
+            }
+            visible: app.page === "temps"
+            x: 24; y: 92; width: parent.width - 48; height: parent.height - 116; color: "#d91d1e2a"
+            Column {
+                x: 24; y: 8; width: parent.width - 48
+                Line { title: "Concentration"; note: "Il bosse à son bureau en même temps que toi"; Repeater { model: [15, 25, 45, 60]; Tab { required property int modelData; label: modelData + " min"; on: app.saved.focus === modelData; onHit: app.save("focus", modelData) } } }
+                Line { title: "Puis une pause"; note: "Il s'étale sur tout l'écran, sauf en appel, en jeu ou devant une vidéo"; Repeater { model: [5, 10, 15]; Tab { required property int modelData; label: modelData + " min"; on: app.saved.rest === modelData; onHit: app.save("rest", modelData) } } }
+                Line {
+                    title: temps.going ? "Séance en cours" : "Séance"; note: temps.going ? "Passe la souris sur lui pour voir le temps qui reste" : app.saved.awake ? "Prêt quand tu l'es" : "Il faut d'abord qu'il soit sur l'écran"
+                    Words { visible: temps.going; anchors.verticalCenter: parent.verticalCenter; text: app.bell ? When.digits(app.bell.remains) : ""; color: app.warm; font.pixelSize: 22; rightPadding: 10 }
+                    Tab { visible: app.saved.awake || temps.going; label: temps.going ? "Arrêter" : "Lancer"; danger: temps.going; onHit: { if (temps.going) app.bell.stop(); else app.bell.begin(0) } }
+                }
+                Line { title: "Rappel dans"; note: "Il vient avec sa pancarte et attend ton clic"; Repeater { model: [5, 10, 20, 30, 60, 120]; Tab { required property int modelData; label: modelData < 60 ? modelData + " min" : modelData / 60 + " h"; on: temps.wait === modelData; onHit: temps.wait = modelData } } }
+                Item {
+                    width: parent.width; height: 56
+                    Rectangle {
+                        y: 10; width: parent.width - more.width - 10; height: 36; color: "#24364e"; border { color: say.activeFocus ? app.warm : "#6a9baa"; width: 2 }
+                        TextInput {
+                            id: say
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 90
+                            color: app.paper; selectionColor: "#527f95"; font { family: app.pixel; pixelSize: 14 }
+                            onAccepted: temps.add(); Keys.onEscapePressed: focus = false
+                            Words { visible: !say.text; anchors.verticalCenter: parent.verticalCenter; text: "Sortir le linge (ou : « à 18h30 appeler le garage »)"; color: "#8fb0ba" }
+                        }
+                    }
+                    Tab { id: more; y: 10; anchors.right: parent.right; label: "Ajouter"; onHit: temps.add() }
+                }
+                Words { visible: !!app.bell && !app.bell.list.length; topPadding: 8; color: app.pale; font.pixelSize: 12; text: "Aucun rappel en attente. Tu peux aussi le lui dire dans sa bulle : « rappelle-moi dans 20 minutes de... »" }
+                ListView {
+                    width: parent.width; height: temps.height - 290; clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
+                    model: app.bell ? app.bell.list : []
+                    delegate: Item {
+                        id: one
+                        required property var modelData
+                        width: ListView.view.width; height: 40
+                        Words { y: 11; width: 220; color: app.warm; text: { const d = new Date(one.modelData.at); return (d.toDateString() === new Date().toDateString() ? "" : "demain ") + Qt.formatTime(d, "hh:mm") + "  " + When.left(one.modelData.at - app.bell.now) } }
+                        Words { x: 230; y: 11; width: parent.width - 290; elide: Text.ElideRight; text: one.modelData.text }
+                        Tab { anchors.right: parent.right; danger: true; art: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]; onHit: app.bell.forget(one.modelData.index) }
+                    }
+                }
+            }
+        }
+        // Il est ici, pas sur l'écran : son message s'affiche dans la fenêtre.
+        Rectangle {
+            visible: !!app.bell && !!app.bell.notice
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 40 } width: Math.min(parent.width - 80, news.implicitWidth + 130); height: 64; color: "#eadfc4"; border { color: "#24364e"; width: 3 } z: 3
+            Words { id: news; x: 20; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 120; elide: Text.ElideRight; color: "#2a2c3a"; font.pixelSize: 16; text: app.bell && app.bell.notice ? app.bell.notice.text : "" }
+            Tab { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } label: "OK"; onHit: app.bell.ack() }
+        }
+
         // --- réglages
         Rectangle {
             visible: app.page === "reglages"
@@ -218,6 +280,7 @@ Item {
                 Line { title: "Musique et vidéos"; note: "Sort ses platines ou son canapé"; Switch { key: "media" } }
                 Line { title: "Flammes"; note: "Sur les drops et en plein disco"; Switch { key: "flames" } }
                 Line { title: "Réagit au PC"; note: "Batterie, chaleur, jeux, micro ou caméra en service. N'écoute et ne filme rien"; Switch { key: "pulse" } }
+                Line { title: "Courrier"; note: "T'apporte une lettre à chaque notification. Il ne lit pas ce qu'il y a dedans"; Switch { key: "mail" } }
                 Line { title: "Grimpe sur les fenêtres"; note: "Et sur les widgets du bureau. Il ne regarde que leur place"; Switch { key: "climb" } }
                 Line { title: "Le bureau tremble"; note: "Pendant la bombe atomique"; Switch { key: "quake" } }
             }

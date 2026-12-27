@@ -14,7 +14,8 @@ Item {
     property var demo: null                      // forcé par commande, pour les essais : { desk, secret, build }
     readonly property bool secret: demo ? !!demo.secret : active && (typed || prompt)
     readonly property bool building: demo ? !!demo.build : active && compiling && clock - buildAt < 180
-    readonly property bool desk: demo ? !!demo.desk || !!demo.build : active && !resting && (building || (editor && clock < until))
+    property bool session: false                 // séance de concentration : il bosse aussi
+    readonly property bool desk: session || (demo ? !!demo.desk || !!demo.build : active && !resting && (building || (editor && clock < until)))
     property int pushes: 0
     property bool editor: false
     property bool prompt: false

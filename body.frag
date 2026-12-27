@@ -119,7 +119,7 @@ const float LENS_Y = 20.0;
 float toolField(vec3 p, bool left, out int m, out int ramp) {
     vec4 hand = left ? toolL : toolR; int id = int((left ? kinds.y : kinds.x) + 0.5);
     m = 9; ramp = METAL;
-    float reach = id == 10 || id == 16 ? 50.0 : id == 8 ? 40.0 : 33.0, far = length(p - hand.xyz) - reach * hand.w;
+    float reach = id == 10 || id == 16 ? 50.0 : id == 8 ? 40.0 : id == 29 ? 114.0 : 33.0, far = length(p - hand.xyz) - reach * hand.w;
     if (far > 6.0) return far;
     vec3 q = toolSpace(p, left); float k = left ? turnL.w : turnR.w, d = 1e3;
     if (id == 1) {                                       // loupe
@@ -247,6 +247,19 @@ float toolField(vec3 p, bool left, out int m, out int ramp) {
         put(d, ramp, box(q, vec3(4.6, 4.6, 3.6), 1.2), WHITE);
         put(d, ramp, min(segment(q, vec3(-4.0, 2.2, 0.0), vec3(-10.0, 2.2, 0.0), 0.95, 0.95), segment(q, vec3(-4.0, -2.2, 0.0), vec3(-10.0, -2.2, 0.0), 0.95, 0.95)), METAL);
         put(d, ramp, min(segment(q, vec3(4.0, 0.0, 0.0), vec3(12.0, -3.0, 0.0), 1.2, 1.2), segment(q, vec3(12.0, -3.0, 0.0), vec3(16.0, -22.0, 0.0), 1.2, 1.2)), BLACK);
+    } else if (id == 28) {                               // enveloppe, k : rabat ouvert
+        put(d, ramp, box(q - vec3(0.0, 5.0, 0.0), vec3(11.5, 7.5, 1.0), 0.4), WHITE);
+        if (k > 0.05) put(d, ramp, max(max(abs(q.x) * 0.62 + (q.y - 12.0) / max(k, 0.1) - 7.4, 12.0 - q.y), abs(q.z + 0.4) - 0.5) * 0.7, WHITE);
+        else put(d, ramp, max(length(q.xy - vec2(0.0, 4.4)) - 2.5, abs(q.z - 1.2) - 0.7), RED);
+    } else if (id == 29) {                               // pancarte sur deux bâtons, un dans chaque main
+        vec3 c = q - vec3(-30.0, 0.0, 0.0), a = vec3(abs(c.x), c.yz);
+        put(d, ramp, segment(a, vec3(30.0, -7.0, -0.5), vec3(30.0, 48.0, -0.5), 1.4, 1.4), BROWN);
+        put(d, ramp, box(c - vec3(0.0, 60.0, 0.0), vec3(51.0, 17.0, 1.6), 0.8), PAPER);
+    } else if (id == 30) {                               // sacoche de facteur
+        put(d, ramp, box(q - vec3(0.0, -9.0, 0.0), vec3(9.5, 7.0, 3.6), 2.0), BROWN);
+        put(d, ramp, box(q - vec3(0.0, -6.0, 3.6), vec3(9.8, 4.2, 0.7), 0.5), BROWN);
+        put(d, ramp, box(q - vec3(0.0, -10.0, 4.4), vec3(1.7, 1.7, 0.6), 0.3), YELLOW);
+        put(d, ramp, max(length(vec2(length(q.xy * vec2(1.0, 0.8) - vec2(0.0, -2.0)) - 7.6, q.z)) - 0.9, -q.y - 2.0) * 0.8, BROWN);
     }
     return d * hand.w;
 }
@@ -264,6 +277,11 @@ int toolDetail(vec3 q, int id, float k, int ramp, int c) {
         if (a.z > a.x && a.z > a.y) { if (abs(f.x + 3.0 + abs(f.y)) < 1.2 && abs(f.y) < 4.5) return 52; if (f.x > 1.0 && f.x < 6.0 && abs(f.y + 3.8) < 0.8) return 52; }
         return mod(f.y + 8.0, 4.0) < 0.7 ? 25 : c;
     }
+    if (id == 28 && ramp == WHITE && q.z > 0.4) {        // plis du dos, ou papier à lettres qui dépasse
+        float y = q.y - 5.0; if (k > 0.05) return y < 7.0 && y > 1.0 - 0.2 * abs(q.x) && abs(q.x) < 9.5 ? 17 : c;
+        if (abs(y - (abs(q.x) * 0.62 - 0.6)) < 0.55 || (y < 0.0 && abs(y + 7.5 - (11.5 - abs(q.x)) * 0.62) < 0.45)) return 41;
+    }
+    if (id == 29 && ramp == PAPER && q.z > 1.0) { vec2 a = abs(q.xy - vec2(-30.0, 60.0)); if (max(a.x - 48.4, a.y - 14.4) > 0.0 && max(a.x - 49.6, a.y - 15.6) < 0.0) return 12; return length(a - vec2(46.0, 12.0)) < 1.1 ? 41 : 17; }
     if (id == 4 && ramp == METAL && q.x > 12.0) return 37;
     if (id == 24 && ramp == WHITE && q.z < -1.2 && abs(q.x + 12.0) < 3.4 && abs(q.y - 1.0) < 1.0) return 36;      // dos : barre lumineuse
     if (id == 24 && ramp == WHITE && q.z > 1.2) {        // croix à gauche, quatre boutons à droite
