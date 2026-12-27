@@ -1,6 +1,6 @@
 import QtQuick
-import "scenes.js" as Scenes
-import "faces.js" as Faces
+import "../js/scenes.js" as Scenes
+import "../js/faces.js" as Faces
 
 // Roue des formes (clic droit) : chaque part montre un vrai aperçu, dessiné par le même moteur que lui.
 MouseArea {
@@ -71,7 +71,7 @@ MouseArea {
         scale: wheel.grown; opacity: Math.min(1, wheel.grown * 1.4)
         ShaderEffect {
             x: -wheel.outer; y: -wheel.outer; width: 2 * wheel.outer; height: width
-            fragmentShader: "wheel.frag.qsb"
+            fragmentShader: "../shaders/wheel.frag.qsb"
             readonly property size dims: Qt.size(width, height)
             readonly property real cell: 3
             readonly property real inner: wheel.inner

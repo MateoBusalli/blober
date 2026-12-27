@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
-import "library.js" as Library
-import "when.js" as When
+import "../js/library.js" as Library
+import "../js/when.js" as When
 
 // Son appli : réglages et collection. C'est lui, étalé en fenêtre.
 Item {
@@ -169,7 +169,7 @@ Item {
                         width: 118; height: 132
                         color: on ? "#4a6a7a" : tileOver.hovered ? "#3a4656" : "#282a38"
                         border { color: on ? app.warm : "transparent"; width: 2 }
-                        Image { x: 4; y: 4; width: 110; height: 100; smooth: false; asynchronous: true; opacity: tile.got ? 1 : 0.42; source: Qt.resolvedUrl("thumbs/" + tile.modelData.id + (tile.got ? "" : "_g") + ".png") }
+                        Image { x: 4; y: 4; width: 110; height: 100; smooth: false; asynchronous: true; opacity: tile.got ? 1 : 0.42; source: Qt.resolvedUrl("../assets/thumbs/" + tile.modelData.id + (tile.got ? "" : "_g") + ".png") }
                         Words { x: 5; y: 110; width: 108; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 12; text: tile.modelData.name; color: tile.got ? app.paper : "#7a8290" }
                         HoverHandler { id: tileOver; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: { app.picked = tile.modelData.id; preview.play(app.picked) } }

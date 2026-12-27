@@ -4,8 +4,8 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import Quickshell
 import Quickshell.Io
-import "media.js" as Judge
-import "beat.js" as Ear
+import "../js/media.js" as Judge
+import "../js/beat.js" as Ear
 
 // Ce qui se joue sur le PC (media.js décide) et le niveau sonore, pour qu'il réagisse en rythme.
 Item {
@@ -29,7 +29,7 @@ Item {
     onTrackChanged: { const e = Ear.make(); e.t = ear.t; ear = e }
     Process {
         running: media.kind === "musique" && !media.paused
-        command: ["env", "-u", "LD_LIBRARY_PATH", "nix", "run", "nixpkgs#cava", "--", "-p", Quickshell.shellPath("cava.conf")]
+        command: ["env", "-u", "LD_LIBRARY_PATH", "sh", "-c", "command -v cava >/dev/null && exec cava -p \"$0\"; exec nix run nixpkgs#cava -- -p \"$0\"", Quickshell.shellPath("scripts/cava.conf")]
         stdout: SplitParser {
             onRead: line => {
                 const v = line.split(";").slice(0, 12).map(Number); if (v.length < 12 || v.some(isNaN)) return

@@ -1,6 +1,6 @@
 import QtQuick
-import "jelly.js" as Jelly
-import "scenes.js" as Scenes
+import "../js/jelly.js" as Jelly
+import "../js/scenes.js" as Scenes
 
 // Plus personne devant le PC : il gonfle jusqu'à couvrir l'écran et cherche aux jumelles. Au premier signe de vie, il sursaute et redevient petit.
 // La souris et le clavier passent au travers : rien n'est bloqué.
@@ -92,7 +92,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         visible: seek.hides
-        fragmentShader: "seek.frag.qsb"
+        fragmentShader: "../shaders/seek.frag.qsb"
         readonly property real c: seek.cell
         readonly property size dims: Qt.size(width / c, height / c)
         readonly property vector4d box: Qt.vector4d((seek.body.x + seek.body.width / 2) / c, (seek.body.y + seek.body.height / 2) / c, seek.body.width / 2 / c, seek.body.height / 2 / c)

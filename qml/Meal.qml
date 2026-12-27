@@ -21,7 +21,7 @@ Item {
     signal served()
     property string closing: ""                 // fenêtre que l'utilisateur vient de fermer au clavier (closekey.sh), et quand
     property real closedAt: 0
-    Component.onCompleted: Quickshell.execDetached([Quickshell.shellPath("closekey.sh")])
+    Component.onCompleted: Quickshell.execDetached([Quickshell.shellPath("scripts/closekey.sh")])
 
     property string kept: ""
     property rect box: Qt.rect(0, 0, 1, 1)
@@ -47,7 +47,7 @@ Item {
         target: Hyprland
         function onActiveToplevelChanged() { soon.restart() }
         function onRawEvent(e) {
-            if (e.name === "configreloaded") Quickshell.execDetached([Quickshell.shellPath("closekey.sh")])
+            if (e.name === "configreloaded") Quickshell.execDetached([Quickshell.shellPath("scripts/closekey.sh")])
             else if (e.name === "custom" && e.data === "slime-close") { const w = Hyprland.activeToplevel; meal.closing = w ? meal.plain(w.address) : ""; meal.closedAt = Date.now() }
             else if (e.name === "closewindow" && meal.active && meal.plain(e.data) === meal.kept) {
                 settle.stop()
@@ -81,7 +81,7 @@ Item {
     ShaderEffect {
         visible: meal.busy && force > 0
         anchors.fill: parent
-        fragmentShader: "wind.frag.qsb"
+        fragmentShader: "../shaders/wind.frag.qsb"
         readonly property size dims: Qt.size(width, height)
         readonly property point mouth: meal.mouth
         readonly property point aim: meal.aim

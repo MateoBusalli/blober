@@ -1,5 +1,5 @@
 import QtQuick
-import "faces.js" as Faces
+import "../js/faces.js" as Faces
 
 // Lui en fenêtre : un rectangle de gelée, son chapeau posé dessus, ses yeux tout en haut. grown : 0 encore cube, 1 fenêtre.
 Item {
@@ -29,7 +29,7 @@ Item {
 
     ShaderEffect {
         anchors.fill: parent
-        fragmentShader: "gel.frag.qsb"
+        fragmentShader: "../shaders/gel.frag.qsb"
         readonly property size dims: Qt.size(Math.max(8, width), Math.max(8, height))
         readonly property real cell: skin.cell
         readonly property real time: skin.clock % 1000
@@ -42,7 +42,7 @@ Item {
         width: 38 * unit; height: 26 * unit
         x: Math.round(skin.width / 2 - width / 2 + skin.gaze.x * 3)
         y: Math.round((1 - skin.grown) * (skin.height * 0.46 - height / 2) + skin.grown * 26)
-        fragmentShader: "eyes.frag.qsb"
+        fragmentShader: "../shaders/eyes.frag.qsb"
         property real mouth: skin.grown < 0.6 ? 1 : 0
         property matrix4x4 faceA
         property matrix4x4 faceB

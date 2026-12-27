@@ -38,7 +38,7 @@ Item {
     Component.onCompleted: soon.restart()
     Process {
         running: pulse.active
-        command: ["python3", Quickshell.shellPath("pulse.py")]
+        command: ["python3", Quickshell.shellPath("scripts/pulse.py")]
         stdout: SplitParser {
             onRead: line => {
                 const [what, a, b] = line.split(" ")

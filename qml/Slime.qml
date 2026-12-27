@@ -50,7 +50,7 @@ Item {
         ShaderEffect {
             anchors.fill: parent
             blending: false
-            fragmentShader: "body.frag.qsb"
+            fragmentShader: "../shaders/body.frag.qsb"
             readonly property real size: view.n
             readonly property vector4d row0: view.rows[0] ?? Qt.vector4d(0, 0, 0, 0)
             readonly property vector4d row1: view.rows[1] ?? Qt.vector4d(0, 0, 0, 0)
@@ -88,7 +88,7 @@ Item {
             anchors.fill: parent
             blending: false
             visible: view.duo > 0
-            fragmentShader: "decor.frag.qsb"
+            fragmentShader: "../shaders/decor.frag.qsb"
             readonly property vector4d seat: view.seat
             readonly property vector4d hat: view.hat
             readonly property vector4d sound: view.sound
@@ -102,7 +102,7 @@ Item {
     ShaderEffectSource { id: goods; sourceItem: stock; hideSource: true; live: view.duo > 0; textureSize: Qt.size(view.n, view.n); smooth: false; visible: false }
     ShaderEffect {
         anchors.fill: parent
-        fragmentShader: "ink.frag.qsb"
+        fragmentShader: "../shaders/ink.frag.qsb"
         readonly property var source: volume
         readonly property var decor: goods
         readonly property real duo: view.duo > 0 ? 1 : 0

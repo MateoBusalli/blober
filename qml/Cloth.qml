@@ -6,8 +6,8 @@ ShaderEffect {
     property real front: 0                      // 1 : ne montre que ce qui est décollé
     visible: meal.busy && meal.cloth.length > 0
     mesh: GridMesh { resolution: Qt.size(42, 30) }
-    vertexShader: "cloth.vert.qsb"
-    fragmentShader: "cloth.frag.qsb"
+    vertexShader: Qt.resolvedUrl("../shaders/cloth.vert.qsb")      // résolu ici : sinon le chemin part du fichier qui utilise Cloth
+    fragmentShader: Qt.resolvedUrl("../shaders/cloth.frag.qsb")
     readonly property var source: meal.still
     readonly property size dims: Qt.size(meal.box.width, meal.box.height)
     readonly property real cell: meal.cell

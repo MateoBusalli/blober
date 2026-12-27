@@ -14,7 +14,7 @@ Item {
         ShaderEffect {
             anchors.fill: parent
             blending: false
-            fragmentShader: "disco.frag.qsb"
+            fragmentShader: "../shaders/disco.frag.qsb"
             readonly property size dims: Qt.size(disco.gx, disco.gy)
             readonly property real time: disco.pet.clock % 1000
             readonly property vector4d aimA: Qt.vector4d(...disco.pet.spots.slice(0, 4))

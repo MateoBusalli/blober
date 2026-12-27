@@ -1,10 +1,10 @@
 import QtQuick
 import Quickshell
-import "jelly.js" as Jelly
-import "faces.js" as Faces
-import "scenes.js" as Scenes
-import "when.js" as When
-import "gulp.js" as Gulp
+import "../js/jelly.js" as Jelly
+import "../js/faces.js" as Faces
+import "../js/scenes.js" as Scenes
+import "../js/when.js" as When
+import "../js/gulp.js" as Gulp
 
 // Lui, en entier : physique, animations, comportement, décors et effets. Remplit l'endroit où il vit :
 // l'écran (shell.qml) ou l'aperçu de l'appli (Preview.qml, solo : il ne prend aucune initiative et ne touche pas au PC).
@@ -617,7 +617,7 @@ Item {
                 desk: (x, y, z) => { const a = 0.5 * flank, C = Math.cos(a), S = Math.sin(a); return [x * C + z * S + decorX - b.x, y - b.y, z * C - x * S] },
                 ship: s => { const h = arms[s > 0 ? "R" : "L"]; loose = { id: Scenes.CAISSE, k: 0, x: h.x, y: h.y, tx: 0, ty: 0, vx: 40 * s, vy: 40, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" }; joints.idR = 0; joints.idL = 0; joints.useR = null; joints.useL = null },
                 show: { beat: beat, loud: loud, beats: beats, build: !!(win.work && win.work.building), paused: media.paused, since: win.work && win.work.building ? clock - buildAt : clock - sinceSwitch, side: b.x > b.w / 2 ? -1 : 1 },
-                boom: () => { if (win.quake && !win.solo) Quickshell.execDetached([Quickshell.shellPath("quake.sh")]); boomAt = clock; boomX = b.x; formUntil = 0; form = "" }, crash: () => { heading = boomX < b.w / 2 ? 1 : -1; b.tumble = true; b.grounded = false; Jelly.shift(b, boomX + heading * 60 - b.x, b.h + 40 - b.y); doom = true; diving = clock; sootUntil = clock + 9; nextIdea = clock + 12 },
+                boom: () => { if (win.quake && !win.solo) Quickshell.execDetached([Quickshell.shellPath("scripts/quake.sh")]); boomAt = clock; boomX = b.x; formUntil = 0; form = "" }, crash: () => { heading = boomX < b.w / 2 ? 1 : -1; b.tumble = true; b.grounded = false; Jelly.shift(b, boomX + heading * 60 - b.x, b.h + 40 - b.y); doom = true; diving = clock; sootUntil = clock + 9; nextIdea = clock + 12 },
                 tumble: () => { if (loose && loose.id !== Scenes.PELOTE) return; wind = Math.random() < 0.5 ? -1 : 1; loose = { id: Scenes.PELOTE, k: 0, x: wind > 0 ? -28 : b.w + 28, y: 60, vx: wind * 260, vy: 60, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" } },
                 top: b.h - b.y, take: id => { joints.idR = id; joints.useR = { v: 1, s: 0 }; joints.kR = null; for (const i of [0, 1, 2]) joints["turnR" + i] = null },
                 letgo: () => { b.cling = false }, puddle: () => { b.press = "sol"; b.splat = Math.max(b.splat, 0.9) },
@@ -1066,7 +1066,7 @@ Item {
     // Rayons derrière lui, explosion devant tout.
     component Show: ShaderEffect {
         anchors.fill: parent
-        fragmentShader: "show.frag.qsb"
+        fragmentShader: "../shaders/show.frag.qsb"
         property size dims: Qt.size(width, height)
         property point spot
         property real cell: pet.px * pet.giant
@@ -1090,7 +1090,7 @@ Item {
         property var lit: pet.jets
         readonly property var ages: lit.map(t => pet.clock - t)
         anchors.fill: parent
-        fragmentShader: "fire.frag.qsb"
+        fragmentShader: "../shaders/fire.frag.qsb"
         readonly property size dims: Qt.size(width, height)
         property real middle: 0
         readonly property point spot: Qt.point(middle, win.height + 5 * cell)          // elles naissent juste sous le bord de l'écran : aucun appareil visible
@@ -1125,7 +1125,7 @@ Item {
             ShaderEffect {
                 anchors.fill: parent
                 blending: false
-                fragmentShader: "nuke.frag.qsb"
+                fragmentShader: "../shaders/nuke.frag.qsb"
                 readonly property size dims: Qt.size(nuke.gx, nuke.gy)
                 readonly property real time: Math.max(0, nuke.t)
                 readonly property real spot: pet.body ? pet.boomX / pet.body.w : 0.5

@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "when.js" as When
+import "../js/when.js" as When
 
 // Le temps et le courrier : rappels, séances de concentration (pomodoro) et notifications qui arrivent.
 Item {
@@ -53,7 +53,7 @@ Item {
     }
     Process {
         running: bell.listening
-        command: ["python3", Quickshell.shellPath("bell.py")]
+        command: ["python3", Quickshell.shellPath("scripts/bell.py")]
         stdout: SplitParser { onRead: line => { if (line === "mail") bell.mails++ } }
     }
 }

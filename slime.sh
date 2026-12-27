@@ -22,7 +22,8 @@
 # ./slime.sh pomodoro 25    séance de concentration (0 : arrête) | skip : passe la pause | mail : simule une notification
 # ./slime.sh mood NOM | melt SEC | tall SEC | split NOMBRE | toss VX VY SPIN
 dir="$(cd "$(dirname "$0")" && pwd)"
-qs() { nix run nixpkgs#quickshell -- "$@"; }
+# Quickshell installé sur le système, sinon celui de nixpkgs.
+if bin="$(type -P qs || type -P quickshell)"; then qs() { "$bin" "$@"; }; else qs() { nix run nixpkgs#quickshell -- "$@"; }; fi
 case "${1:-start}" in
   start)
     # Le pilote NVIDIA plante parfois en compilant un shader tout neuf : on vérifie qu'il est debout, sinon on relance.

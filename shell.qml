@@ -3,18 +3,20 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
-import "jelly.js" as Jelly
-import "faces.js" as Faces
-import "scenes.js" as Scenes
-import "gulp.js" as Gulp
-import "library.js" as Library
-import "when.js" as When
+import "qml"
+import "js/jelly.js" as Jelly
+import "js/faces.js" as Faces
+import "js/scenes.js" as Scenes
+import "js/gulp.js" as Gulp
+import "js/library.js" as Library
+import "js/when.js" as When
 
 ShellRoot {
     readonly property Item pet: host.pet
     readonly property Item stage: host.stage
     readonly property Item view: host.view
     readonly property Item thing: host.thing
+    FontLoader { source: "assets/fonts/DepartureMonoNerdFont-Regular.otf" }      // fournie : rien à installer
     Component.onCompleted: Quickshell.watchFiles = false     // pas de rechargement en cours d'édition
     PanelWindow {
         id: win

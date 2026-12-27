@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Refait les vignettes de la collection depuis des photos brutes : ./thumbs.sh DOSSIER (voir « slime.sh thumbs »). Cadre 88 x 80 autour de lui, plus une version grise.
-out="$(cd "$(dirname "$0")" && pwd)/thumbs"; mkdir -p "$out"
+# Refait les vignettes de la collection depuis des photos brutes : tools/thumbs.sh DOSSIER (voir « slime.sh thumbs »). Cadre 88 x 80 autour de lui, plus une version grise.
+out="$(cd "$(dirname "$0")/.." && pwd)/assets/thumbs"; mkdir -p "$out"
 one() {
   read -r w h x y < <(magick "$1" -alpha extract -threshold 25% -trim -format '%w %h %X %Y' info: | tr -d '+')
   cx=$((x + w / 2))

@@ -1,7 +1,7 @@
 import QtQuick
-import "jelly.js" as Jelly
-import "scenes.js" as Scenes
-import "library.js" as Library
+import "../js/jelly.js" as Jelly
+import "../js/scenes.js" as Scenes
+import "../js/library.js" as Library
 
 // Aperçu : un second Blober, le même moteur, qui rejoue une animation en boucle. On peut aussi le toucher.
 Item {

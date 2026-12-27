@@ -58,7 +58,7 @@ Item {
     onActiveChanged: if (!active) { typed = false; compiling = false; prompt = false; editor = false; until = 0 }
     Process {
         running: work.active
-        command: ["python3", Quickshell.shellPath("watch.py")]
+        command: ["python3", Quickshell.shellPath("scripts/watch.py")]
         stdout: SplitParser {
             onRead: line => {
                 const [what, on] = line.split(" ")

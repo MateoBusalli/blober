@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import "jelly.js" as Jelly
+import "../js/jelly.js" as Jelly
 
 // Cube -> fenêtre -> cube. La gelée gonfle ici, au-dessus de l'écran, puis la vraie fenêtre prend sa place au pixel près.
 Item {
