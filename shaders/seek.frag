@@ -19,7 +19,7 @@ vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - 
 float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
 float rbox(vec2 p, vec2 b, float r) { vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
 // Lui, sans les jumelles : la gelée et le visage. Les verres regardent ce même dessin, de plus près.
-float himself(vec2 g, out vec3 c, out float a) {
+float himself(vec2 g, vec2 f, out vec3 c, out float a) {                 // g : case de la gelée, f : case du visage
     float S = face.z; c = vec3(0.0); a = 0.0;
     // --- la gelée
     vec2 p = g - box.xy, w = vec2(sin(g.y * 0.09 + time * 5.0) + 0.6 * sin(g.y * 0.036 - time * 3.1), sin(g.x * 0.07 + time * 4.3) + 0.6 * sin(g.x * 0.03 - time * 3.7)) * wobble;
@@ -38,7 +38,7 @@ float himself(vec2 g, out vec3 c, out float a) {
         if (d > -1.0) { c = INK; a = 1.0; } else if (d > -2.5) c = lit ? vec3(168, 218, 218) : vec3(66, 101, 126);
     }
     // --- visage, en unités : les yeux à 12 du centre
-    vec2 q = rot(g - face.xy, -face.w) / S; float sd = q.x < 0.0 ? -1.0 : 1.0, m = abs(q.x);
+    vec2 q = rot(f - face.xy, -face.w) / S; float sd = q.x < 0.0 ? -1.0 : 1.0, m = abs(q.x);
     if (d < 0.0) {
         float wide = mix(6.4, 9.6, shock), high = wide * (1.0 - 0.97 * look.z); vec2 e = vec2(q.x - 12.0 * sd, q.y);
         float r = length(e / vec2(wide, max(high, 0.5)));
@@ -57,8 +57,9 @@ float himself(vec2 g, out vec3 c, out float a) {
     return d;
 }
 void main() {
-    vec2 g = floor(qt_TexCoord0 * dims) + 0.5; vec3 c, behind; float a, S = face.z, o = 0.55 / max(S, 0.5) + 0.35, up = look.w, fall = (1.0 - up) * 60.0;
-    vec2 q = rot(g - face.xy, -face.w) / S; float d = himself(g, c, a);
+    // La grille de pixels du visage voyage avec lui : il glisse au pixel d'écran près, au lieu de sauter de case en case.
+    vec2 at = qt_TexCoord0 * dims, still = floor(at) + 0.5, ride = fract(face.xy + vec2(look.x * 1.5, look.y * 1.3) * face.z * step(0.02, look.w)), g = floor(at - ride) + 0.5 + ride; vec3 c, behind; float a, S = face.z, o = 0.55 / max(S, 0.5) + 0.35, up = look.w, fall = (1.0 - up) * 60.0;
+    vec2 q = rot(g - face.xy, -face.w) / S; float d = himself(still, g, c, a);
     // --- jumelles : deux gros tubes, l'oeil derrière chaque verre
     vec2 j = q - vec2(look.x * 1.5, look.y * 1.3 + fall); float n = abs(j.x), js = j.x < 0.0 ? -1.0 : 1.0;
     if (up > 0.02) {
@@ -73,7 +74,7 @@ void main() {
                 c = r > 11.4 - o ? vec3(20, 21, 30) : s > 0.75 ? vec3(222, 226, 232) : s > 0.1 ? vec3(178, 182, 190) : vec3(122, 126, 136);
                 if (r < 9.4) c = vec3(29, 30, 42);
                 if (r < 8.8) {                                          // grossi 1,6 fois autour du centre du verre, comme sa loupe
-                    float skip; himself(face.xy + rot((q - l) + l / 1.6, face.w) * S, behind, skip); c = r > 8.0 ? behind * 0.86 : behind;
+                    float skip; vec2 z = face.xy + rot((q - l) + l / 1.6, face.w) * S; himself(z, z, behind, skip); c = r > 8.0 ? behind * 0.86 : behind;
                     float gl = l.x + l.y; if (abs(gl + 7.4) < 1.0 || abs(gl + 4.6) < 0.45) c = mix(c, vec3(255.0), 0.55);
                 }
             }

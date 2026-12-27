@@ -222,11 +222,12 @@ float toolField(vec3 p, bool left, out int m, out int ramp) {
         vec3 c = q - vec3(-4.6 * k, 11.0 + 5.0 * k, 0.0); c.xy = rot(c.xy, 0.35 * k);
         float arch = length(vec2(length(vec2(c.x, max(c.y - 4.0, 0.0))) - 5.4, c.z)) - 1.5;
         put(d, ramp, max(arch, -c.y - 2.0), METAL);
-    } else if (id == 22) {                               // clé, vers -x
+    } else if (id == 22) {                               // clé, vers -x, k : tours sur elle-même
+        q.yz = rot(q.yz, 6.28318 * k);
         put(d, ramp, torusZ(q - vec3(3.0, 0.0, 0.0), 3.6, 1.2), YELLOW);
         put(d, ramp, segment(q, vec3(-0.8, 0.0, 0.0), vec3(-12.0, 0.0, 0.0), 1.1, 1.1), YELLOW);
         put(d, ramp, box(q - vec3(-9.2, -2.2, 0.0), vec3(0.9, 2.2, 0.8), 0.2), YELLOW); put(d, ramp, box(q - vec3(-12.0, -1.8, 0.0), vec3(0.9, 1.8, 0.8), 0.2), YELLOW);
-    } else if (id == 23) put(d, ramp, box(q - vec3(0.0, 4.0, 0.0), vec3(10.5, 10.5, 10.5), 0.8), BROWN);      // caisse de code
+    } else if (id == 23) put(d, ramp, box(q - vec3(0.0, 4.0, 0.0), vec3(9.5, 9.5, 9.5), 1.6), BLUE);      // le commit : un cube terminal
     else if (id == 24) {                                 // manette, tenue à deux mains, k : pouces
         vec3 c = q - vec3(-12.0, 0.0, 0.0), a = vec3(abs(c.x), c.yz);
         put(d, ramp, smin(box(c, vec3(10.5, 4.6, 2.4), 2.0), segment(a, vec3(9.5, -1.0, 0.0), vec3(12.0, -8.5, 1.0), 4.2, 3.0), 2.0), WHITE);
@@ -271,11 +272,11 @@ int toolDetail(vec3 q, int id, float k, int ramp, int c) {
     }
     if (id == 2 && ramp == BROWN && q.z < -1.5 && abs(q.x) < 4.2 && abs(q.y - 9.5) < 2.7) return abs(q.y - 9.5) < 0.6 && abs(q.x) < 2.8 ? 12 : 29;      // étiquette de couverture
     if (id == 21 && ramp == YELLOW && q.z > 2.4 && (length(q.xy - vec2(0.0, 5.4)) < 2.1 || (abs(q.x) < 0.9 && q.y > 0.4 && q.y < 5.0))) return 8;      // serrure
-    if (id == 23) {                                      // planches, ruban et chevrons « > »
+    if (id == 23) {                                      // écran avec « >_ », ruban sur les autres faces
         vec3 a = abs(q - vec3(0.0, 4.0, 0.0)); vec2 f = a.z > a.x && a.z > a.y ? vec2(q.x, q.y - 4.0) : a.x > a.y ? vec2(q.z, q.y - 4.0) : q.xz;
-        if (max(abs(f.x), abs(f.y)) > 8.2) return c > 25 ? c - 1 : c;
-        if (a.z > a.x && a.z > a.y) { if (abs(f.x + 3.0 + abs(f.y)) < 1.2 && abs(f.y) < 4.5) return 52; if (f.x > 1.0 && f.x < 6.0 && abs(f.y + 3.8) < 0.8) return 52; }
-        return mod(f.y + 8.0, 4.0) < 0.7 ? 25 : c;
+        if (max(abs(f.x), abs(f.y)) > 7.2) return c;
+        if (a.z > a.x && a.z > a.y) { if (abs(f.x + 2.0 + abs(f.y)) < 1.2 && abs(f.y) < 4.0) return 52; if (f.x > 0.8 && f.x < 5.2 && abs(f.y + 3.6) < 0.8) return 52; return 8; }
+        return abs(f.x) < 1.3 || abs(f.y) < 1.3 ? 52 : c;           // ruban vert
     }
     if (id == 28 && ramp == WHITE && q.z > 0.4) {        // plis du dos, ou papier à lettres qui dépasse
         float y = q.y - 5.0; if (k > 0.05) return y < 7.0 && y > 1.0 - 0.2 * abs(q.x) && abs(q.x) < 9.5 ? 17 : c;

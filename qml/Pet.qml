@@ -121,6 +121,7 @@ Item {
         property string watched: ""
         property string seatKind: ""
         property bool moved: false
+        property bool ownSeat: false                     // place choisie par lui : oubliée dès qu'on change de musique ou qu'il s'envole
         property real turned: 0                        // sur le canapé : 0 face à nous, 1 dos à nous
         property real sinceSwitch: 0                   // instant du dernier passage lecture / pause
         property bool wasPaused: false
@@ -290,7 +291,7 @@ Item {
                 if (l.y < 16) { l.y = 16; l.vy = rand(70, 250); emit("vapeur", l.x - b.x, 4 - b.y, 0.5, -l.vx * 0.2, 14) }
                 if (l.x < -40 || l.x > b.w + 40) loose = null
             } else if (l.id === Scenes.CAISSE) {                                          // livrée : elle monte droit dans le cloud
-                l.vy = Math.min(900, l.vy + 520 * dt); l.vx *= Math.exp(-0.6 * dt); l.x += l.vx * dt; l.y += l.vy * dt; l.rot = 0.08 * Math.sin(l.age * 14)
+                l.vy = Math.min(900, l.vy + 520 * dt); l.vx *= Math.exp(-0.6 * dt); l.x += l.vx * dt; l.y += l.vy * dt; l.rot = 0.05 * Math.sin(l.age * 14)
                 if (Math.floor(l.age / 0.06) !== Math.floor((l.age - dt) / 0.06)) emit(Math.random() < 0.5 ? "vapeur" : "eclat", l.x - b.x + rand(-8, 8), l.y - b.y - 10, 0.6, rand(-25, 25), -60)
                 if (l.y > b.h + 40) loose = null
             } else {
@@ -383,9 +384,21 @@ Item {
             const d = slide - b.x, far = Math.abs(d); b.press = "sol"; b.splat = Math.max(b.splat, 1)
             if (b.flat < 0.75) return
             slideV += (Math.min(win.solo ? 130 : 1500, 60 + 9 * far) - slideV) * (1 - Math.exp(-12 * dt))
-            const step = Math.min(far, slideV * dt); Jelly.shift(b, Math.sign(d) * step, 0)
+            const step = Math.min(far, slideV * dt); steer(b, Math.sign(d) * step)
             if (far > 40 && Math.floor(clock / 0.05) !== Math.floor((clock - dt) / 0.05)) emit("goutte", -Math.sign(d) * rand(26, 40), rand(0, 5) - b.y + 6, 0.45, -Math.sign(d) * rand(10, 60), rand(20, 70), -300)
             if (far < 2) { slide = -1; b.splat = 0.2 }
+        }
+        // Avance d'autant et de rien d'autre : sans ça, l'élan du corps et le mur qui repousse la flaque l'emportent bien plus loin.
+        function steer(b, dx) { const v = b.vx; for (const q of b.p) q.vx -= v; Jelly.shift(b, dx, 0) }
+        // Rejoint x avant de s'installer : en flaque si c'est loin, sinon il glisse en douceur, sans sauter. Vrai une fois arrivé.
+        property real glide: 0
+        function join(b, x, dt) {
+            if (slide >= 0) { slide = x; return false }
+            const d = x - b.x
+            if (Math.abs(d) < 3 && Math.abs(glide) < 30) { glide = 0; return true }
+            goalX = -1; hop = ""; gesture = ""; nextIdea = Math.max(nextIdea, clock + 1); nextWalk = Math.max(nextWalk, clock + 1)
+            if (Math.abs(d) > 70) { glide = 0; slide = x; slideV = 0; return false }
+            glide += (clamp(6 * d, -190, 190) - glide) * (1 - Math.exp(-10 * dt)); steer(b, glide * dt); return false
         }
         // Installe et range le décor. Il pousse du sol quand il est en place, et reste tant qu'il est à côté.
         function perform(b, held, melting, dt) {
@@ -394,10 +407,11 @@ Item {
             const kind = (win.bell && win.bell.notice) || meal.busy || chosen || tiny || gaming || diving || doom || locked ? "" : job && job.desk && !film ? "code" : media.kind, name = kind === "musique" ? "dj" : kind === "video" ? "canape" : kind === "code" ? "bureau" : ""
             if (disco && (name !== "dj" || media.paused || held || carried) && clock - discoAt > 0.1) lightsOut()
             const show_ = name === "dj" && (disco || glam > 0), still = media.paused && kind !== "code"; if (!(job && job.building)) buildAt = clock
+            if (ownSeat && (kind !== watched || flying_())) { ownSeat = false; seatX = -1 }
             if (kind !== watched) { if (kind && kind !== seatKind) seatX = -1; if (kind) seatKind = kind; watched = kind; sinceSwitch = clock }
             if (media.paused !== wasPaused) { wasPaused = media.paused; sinceSwitch = clock }
-            if ((held || carried) && kind) seatX = b.x                                                     // posé ou lancé : c'est là qu'il s'installe
-            if (held || carried) moved = true
+            if ((held || carried) && kind) { seatX = b.x; ownSeat = false }                                                     // posé ou lancé : c'est là qu'il s'installe
+            if (held || carried) { moved = true; glide = 0 }
             else if (moved) { moved = false; if (Math.abs(b.x - decorX) > 4) { decor = 0; setup = 0; if (Scenes.SETS[gesture]) gesture = "" } }          // déplacé, même un peu : il réinstalle tout ici
             const set = Scenes.SETS[gesture] ?? 0, over = still && clock - sinceSwitch > 45          // pause qui s'éternise : il range
             if (set && (!name || over || set !== Scenes.SETS[name])) { gesture = ""; nextIdea = Math.max(nextIdea, clock + 6) }
@@ -406,6 +420,7 @@ Item {
             const aim = show_ ? b.w / 2 : kind === "video" ? (win.solo ? b.w / 2 : b.w - 58) : -1                                      // vidéo : toujours dans le coin en bas à droite
             const near = Math.abs(b.x - decorX) < 45, stay = name && !over && decor === Scenes.SETS[name] && near && !held && !carried && !melting && !form && !(aim > 0 && Math.abs(aim - b.x) > 45)
             setup = clamp(setup + (stay ? 2.6 : -4) * dt, 0, 1); if (!setup && !stay) decor = 0
+            if (stay && aim <= 0 && setup >= 1 && b.grounded && Math.abs(b.x - decorX) > 2) steer(b, (decorX - b.x) * (1 - Math.exp(-6 * dt)))      // bousculé par ses propres gestes : il se recale
             if (stay && aim > 0) { const k = 1 - Math.exp(-8 * dt); Jelly.shift(b, (aim - b.x) * k, 0); decorX += (aim - decorX) * k }      // calé pile dans le coin
             if (!name || over || held || carried || melting || flying_() || loose || !b.grounded || clock < sulk || Scenes.SETS[gesture]) return
             if (still && !decor) return
@@ -413,12 +428,11 @@ Item {
             if (form) { formUntil = 0; form = ""; return }
             if (shown && view.morph > 0.1) return
             gesture = ""
-            let x = aim > 0 ? aim : seatX >= 0 ? seatX : aside(b.x)
+            if (aim <= 0 && seatX < 0) { if (Math.abs(b.vx) > 40) return; seatX = aside(b.x); ownSeat = true }                                            // choisi une fois : recalculée en route, la place fuyait devant lui
+            let x = aim > 0 ? aim : seatX
             const edge = kind === "video" ? 58 : kind === "code" ? 64 : 98
             x = clamp(x, edge, b.w - edge)
-            if (slide >= 0) { slide = x; return }
-            if (Math.abs(x - b.x) > 70) { goalX = -1; hop = ""; gesture = ""; slide = x; slideV = 0; return }
-            if (Math.abs(x - b.x) > 24) { if (goalX < 0) { goalX = x; hop = "rest"; hopT = 0.05 } else goalX = x; return }
+            if (!join(b, x, dt)) return
             goalX = -1; hop = ""; decorX = b.x; if (!decor) turned = 0; decor = Scenes.SETS[name]; startScene(disco ? "disco" : name)
         }
         function flying_() { return airTime > 0.25 }
@@ -456,15 +470,13 @@ Item {
             if (want === "manette") {                                                 // dans le coin le plus proche
                 if (base > 0) { leave(); return }
                 const x = win.solo ? b.x : b.x < b.w / 2 ? 48 : b.w - 48
-                if (slide >= 0) return
-                if (Math.abs(x - b.x) > 70) { goalX = -1; hop = ""; gesture = ""; slide = x; slideV = 0; return }
-                if (Math.abs(x - b.x) > 24) { if (goalX < 0) { gesture = ""; goalX = x; hop = "rest"; hopT = 0.05 } return }
+                if (!join(b, x, dt)) return
             }
             goalX = -1; hop = ""; slide = -1; plugged = v.plugs; tiny = v.shy
             nextVital = clock + (want === "bouillir" ? 9 : want === "ventilo" ? 15 : rand(35, 80)); startScene(want)
         }
         // Rappel : il vient avec sa pancarte et la garde jusqu'au clic. Courrier : il l'apporte s'il n'a rien de mieux à faire.
-        function bells(b, held, melting) {
+        function bells(b, held, melting, dt) {
             const n = win.bell; if (!n) return
             if (gesture === "rappel") { if (!n.notice) startScene("compris"); return }
             const mail = !n.notice && n.mails !== delivered
@@ -483,7 +495,7 @@ Item {
             if (mail) { goalX = -1; hop = ""; delivered = n.mails; nextMail = clock + 25; startScene(Math.random() < 0.5 ? "courrier" : "facteur"); return }
             if (base > 0) { leave(); return }
             const x = clamp(b.x, 60, b.w - 60)                                                          // la pancarte tient dans l'écran
-            if (Math.abs(x - b.x) > 6) { if (goalX < 0) { gesture = ""; goalX = x; hop = "rest"; hopT = 0.05 } return }
+            if (!join(b, x, dt)) return
             chat.open = false; goalX = -1; hop = ""; startScene("rappel")
         }
         // --- bords des fenêtres. Perché, le « sol » de tout le moteur est ce bord : ses animations y marchent sans rien changer.
@@ -615,7 +627,7 @@ Item {
                 flee: () => { const d = b.x - cursor.x / px; if (cursorAge < 2 && Math.abs(d) < 220 && b.x > 90 && b.x < b.w - 90) heading = d < 0 ? -1 : 1; if (b.x < 60) heading = 1; else if (b.x > b.w - 60) heading = -1; return heading },
                 hang: win.solo ? 74 : hangY, pc: { charge: win.pulse ? win.pulse.charge : 0.1, heat: win.pulse ? win.pulse.heat : 0 }, calm: () => { pokes = 0 }, seen: name => win.did(name),
                 desk: (x, y, z) => { const a = 0.5 * flank, C = Math.cos(a), S = Math.sin(a); return [x * C + z * S + decorX - b.x, y - b.y, z * C - x * S] },
-                ship: s => { const h = arms[s > 0 ? "R" : "L"]; loose = { id: Scenes.CAISSE, k: 0, x: h.x, y: h.y, tx: 0, ty: 0, vx: 40 * s, vy: 40, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" }; joints.idR = 0; joints.idL = 0; joints.useR = null; joints.useL = null },
+                ship: s => { const h = arms[s > 0 ? "R" : "L"]; loose = { id: Scenes.CAISSE, k: 0, x: h.x, y: h.y, tx: 0, ty: 0, vx: 0, vy: 300, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" }; joints.idR = 0; joints.idL = 0; joints.useR = null; joints.useL = null },
                 show: { beat: beat, loud: loud, beats: beats, build: !!(win.work && win.work.building), paused: media.paused, since: win.work && win.work.building ? clock - buildAt : clock - sinceSwitch, side: b.x > b.w / 2 ? -1 : 1 },
                 boom: () => { if (win.quake && !win.solo) Quickshell.execDetached([Quickshell.shellPath("scripts/hypr.sh"), "quake"]); boomAt = clock; boomX = b.x; formUntil = 0; form = "" }, crash: () => { heading = boomX < b.w / 2 ? 1 : -1; b.tumble = true; b.grounded = false; Jelly.shift(b, boomX + heading * 60 - b.x, b.h + 40 - b.y); doom = true; diving = clock; sootUntil = clock + 9; nextIdea = clock + 12 },
                 tumble: () => { if (loose && loose.id !== Scenes.PELOTE) return; wind = Math.random() < 0.5 ? -1 : 1; loose = { id: Scenes.PELOTE, k: 0, x: wind > 0 ? -28 : b.w + 28, y: 60, vx: wind * 260, vy: 60, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" } },
@@ -724,7 +736,7 @@ Item {
                 } }
             if (doom && b.grounded) { doom = false; Jelly.smash(b); sulk = clock + 2.5; startled = clock + 0.3; gesture = "" }
             if (loose) { stepLoose(dt); if (loose && ledge && !loose.held && (loose.x < ledge.x0 + 6 || loose.x > ledge.x1 - 6)) { loose.x = clamp(loose.x, ledge.x0 + 6, ledge.x1 - 6); loose.vx *= -0.5 } }
-            duty(b, held, melting); vitals(b, held, melting, dt); bells(b, held, melting); perform(b, held, melting, dt); flow(b, held, dt)
+            duty(b, held, melting); vitals(b, held, melting, dt); bells(b, held, melting, dt); perform(b, held, melting, dt); flow(b, held, dt)
             scene = meal.busy ? feast(b, dt) : scared ?? play(dt)
             if (!asleep && !chat.open && !held && !melting && b.grounded && goalX < 0 && !gesture && !form && !loose && !meal.busy && !decor && slide < 0) {
                 if (clock > nextIdea && !win.solo) {
@@ -839,7 +851,7 @@ Item {
         // Cadence de la prochaine image. Recalculée ici à chaque fois : l'état du corps n'est pas suivi par QML.
         property int pace: 16
         function rhythm(b, held, melting, melt) {
-            const fast = held || disco || glam > 0 || !b.grounded || hop || slide >= 0 || b.flat > 0.02 || b.drops.length || loose || meal.busy || clock < sulk || clock < boomAt + 18.2 || climb && climb.up || voidAt || (decor && setup < 1) || Math.abs(melt - (melting ? 1 : 0.8 * drain)) > 0.03
+            const fast = held || Math.abs(glide) > 1 || disco || glam > 0 || !b.grounded || hop || slide >= 0 || b.flat > 0.02 || b.drops.length || loose || meal.busy || clock < sulk || clock < boomAt + 18.2 || climb && climb.up || voidAt || (decor && setup < 1) || Math.abs(melt - (melting ? 1 : 0.8 * drain)) > 0.03
             const busy_ = visage.moving || gesture || form || shown || fx.length || chat.open || brain.busy || melting || perched || clock < startled || !b.quiet
             pace = fast ? 16 : decor && !visage.moving && !fx.some(e => e.k === 21) ? 30 : asleep && !visage.moving ? 120 : busy_ ? 25 : 60
         }
@@ -1035,6 +1047,7 @@ Item {
     }
 
     // Objet tenu, volé ou tombé : on le clique ou on le tire.
+    readonly property bool grabbing: mouse.pressed || thing.pressed            // en main : tout l'écran capte la souris (shell.qml)
     MouseArea {
         id: thing
         readonly property var it: pet.loose ?? pet.holding

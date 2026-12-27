@@ -20,6 +20,8 @@ Item {
     property real nextGoal: 0
     property real nextBlink: 2
     property real lid: 0
+    property var pull: ({ x: 0, y: 0, lens: 0 })          // vitesses du regard et des jumelles
+    readonly property bool gliding: Math.abs(pull.x) + Math.abs(pull.y) + Math.abs(pull.lens) > 0.012
     property real lens: 0                        // jumelles devant les yeux
     property real shock: 0
     property real bang: 0
@@ -41,7 +43,7 @@ Item {
     function start() {
         const p = host.pet; if (phase || !p.body || p.body.grab) return
         p.gesture = ""; p.nextScene = ""; p.form = ""; p.formUntil = 0; p.chosen = false; p.goalX = -1; p.hop = ""; p.slide = -1; p.loose = null; p.meltUntil = 0
-        phase = "swell"; t = 0; lens = 0; shock = 0; bang = 0; eye = Qt.point(0, 0); lid = 0
+        phase = "swell"; t = 0; lens = 0; shock = 0; bang = 0; eye = Qt.point(0, 0); lid = 0; pull = { x: 0, y: 0, lens: 0 }; goal = Qt.point(0, 0)
         if (!p.asleep) p.startScene("gonfle")
     }
     function found() { if (rest) return; if (phase === "swell") { host.pet.gesture = ""; phase = "" } else if (phase === "grow" || phase === "seek" || phase === "doze") { phase = "found"; t = 0; lid = 0; did("trouve") } }
@@ -52,6 +54,8 @@ Item {
         const cx = a.x + a.width / 2 + (width / 2 - a.x - a.width / 2) * k, cy = a.y + a.height / 2 + (height / 2 - a.y - a.height / 2) * k
         body = Qt.rect(cx - w / 2, cy - h / 2, w, h); unit = 0.5 + (big - 0.5) * Math.max(0, Math.min(1.1, (wide + high) / 2))
     }
+    // Ressort sans rebond : il part et s'arrête en douceur, même si la cible change en route.
+    function ease(name, v, goal, w, dt) { const s = pull[name], a = v - goal, k = Math.exp(-w * dt), j = (s + w * a) * dt; const n = Object.assign({}, pull); n[name] = (s - w * j) * k; pull = n; return goal + (a + j) * k }
     function advance(dt) {
         if (!phase) return
         t += dt; clock += dt
@@ -65,14 +69,14 @@ Item {
             lay(spring(t, 4, 8), spring(t, 6.5, 6), spring(t - 0.06, 6.5, 6)); wobble = 3.5 * Math.max(0, 1 - t / 1.3)
             if (t > 1.2) { phase = "seek"; t = 0; nextGoal = 0.9; did(rest ? "repos" : "cherche") }
         } else if (phase === "seek") {
-            lay(1, 1, 1); wobble = 0; lens = rest ? 0 : soft(lens, t > 0.25 ? 1 : 0, 9)
-            if (t > nextGoal) { const last = goal.x; goal = Qt.point(last > 0 ? -0.35 - 0.65 * Math.random() : 0.35 + 0.65 * Math.random(), Math.random() * 1.6 - 0.8); nextGoal = t + 1.1 + 1.9 * Math.random() }
-            eye = Qt.point(soft(eye.x, goal.x, 5), soft(eye.y, goal.y, 5))
+            lay(1, 1, 1); wobble *= Math.exp(-6 * dt); lens = ease("lens", lens, !rest && t > 0.25 ? 1 : 0, 6, dt)
+            if (t > nextGoal) { const last = goal.x; goal = Qt.point(last > 0 ? -0.35 - 0.65 * Math.random() : 0.35 + 0.65 * Math.random(), Math.random() * 1.6 - 0.8); nextGoal = t + 1.9 + 1.7 * Math.random() }
+            eye = Qt.point(ease("x", eye.x, goal.x, 4.2, dt), ease("y", eye.y, goal.y, 4.2, dt))
             if (clock > nextBlink + 0.13) nextBlink = clock + 2 + 4 * Math.random()
-            lid = soft(lid, clock > nextBlink ? 1 : rest ? 0.5 : 0, rest ? 12 : 40); if (rest) wobble = 0.8
+            lid = soft(lid, clock > nextBlink ? 1 : rest ? 0.5 : 0, rest ? 12 : 40); if (rest) wobble = soft(wobble, 0.8, 4)
             if (t > 90 && !rest) { phase = "doze"; t = 0 }                        // personne : il pique du nez, et l'image se repose aussi
         } else if (phase === "doze") {
-            lid = soft(lid, 1, 2); lens = soft(lens, 0, 1.5); eye = Qt.point(soft(eye.x, 0, 1), soft(eye.y, 0.9, 1))
+            lid = soft(lid, 1, 2); lens = ease("lens", lens, 0, 2, dt); eye = Qt.point(ease("x", eye.x, 0, 1.6, dt), ease("y", eye.y, 0.9, 1.6, dt))
         } else if (phase === "found") {
             lay(1, 1, 1); lens = Math.max(0, lens - dt * (1 + 9 * t)); eye = Qt.point(soft(eye.x, 0, 14), soft(eye.y, 0, 14)); lid = 0
             shock = Math.min(1.12, spring(t, 16, 11)); bang = Math.max(0, spring(t - 0.08, 15, 10)); wobble = 2.5 * Math.exp(-5 * t)
@@ -85,8 +89,8 @@ Item {
             }
         }
     }
-    FrameAnimation { running: !!seek.phase && !seek.manual && seek.phase !== "doze" && seek.phase !== "seek"; onTriggered: seek.advance(Math.min(0.04, frameTime)) }
-    Timer { interval: seek.rest ? 66 : 33; repeat: true; running: !seek.manual && (seek.phase === "seek" || (seek.phase === "doze" && seek.t < 8));      // endormi : image figée, plus rien à calculer
+    FrameAnimation { running: !!seek.phase && !seek.manual && seek.phase !== "doze" && (seek.phase !== "seek" || seek.gliding || seek.t < 1.5); onTriggered: seek.advance(Math.min(0.04, frameTime)) }
+    Timer { interval: seek.rest ? 66 : 33; repeat: true; running: !seek.manual && ((seek.phase === "seek" && !seek.gliding && seek.t >= 1.5) || (seek.phase === "doze" && seek.t < 8));      // endormi : image figée, plus rien à calculer
         onTriggered: seek.advance(interval / 1000) }
 
     ShaderEffect {

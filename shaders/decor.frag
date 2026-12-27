@@ -79,9 +79,9 @@ const float LID = 0.3;                                   // écran incliné vers
 float desk(vec3 q) {
     float d = 1e3; vec3 m = vec3(abs(q.x), q.yz);
     put(d, box(q - vec3(0.0, 16.5, 38.0), vec3(39.0, 1.5, 13.0), 0.6), 20, BROWN, q);
-    put(d, box(q - vec3(-9.0, 8.0, 31.0), vec3(28.0, 8.0, 0.8), 0.2), 0, BROWN, q);
-    put(d, box(q - vec3(-35.5, 8.0, 38.0), vec3(1.6, 8.0, 11.0), 0.4), 0, BROWN, q);
-    put(d, box(q - vec3(26.0, 8.0, 38.0), vec3(11.0, 8.0, 11.5), 0.6), 21, BROWN, q);
+    put(d, box(q - vec3(0.0, 8.5, 47.5), vec3(35.0, 7.0, 0.8), 0.2), 21, BROWN, q);              // il est assis derrière : on voit le dos du bureau, plein
+    put(d, box(m - vec3(35.5, 8.0, 38.0), vec3(1.6, 8.0, 11.0), 0.4), 0, BROWN, q);
+    put(d, box(q - vec3(26.0, 8.0, 36.0), vec3(9.0, 8.0, 9.5), 0.6), 27, BROWN, q);             // caisson, tiroirs vers lui
     // laptop : clavier vers lui, dos de l'écran vers nous
     vec3 b = q - vec3(-2.0, 18.7, 35.5); put(d, box(b, vec3(14.0, 0.8, 9.0), 0.4), 22, METAL, b);
     vec3 l = q - vec3(-2.0, 19.2, 44.5); l.yz = rot(l.yz, -LID); put(d, box(l - vec3(0.0, 8.0, 0.0), vec3(14.0, 8.2, 0.7), 0.4), 23, METAL, l);
@@ -155,7 +155,10 @@ int detail(int c, vec3 n) {
         if (length(g) < 1.3) return 46;
     }
     if (gPart == 20) return n.y > 0.7 && abs(sin(q.z * 0.9 + 0.8 * sin(q.x * 0.13))) < 0.14 ? 26 : c;      // veines du bois
-    if (gPart == 21 && n.z > 0.7) {                      // tiroirs
+    if (gPart == 21 && n.z > 0.7) {                      // dos du bureau : deux panneaux moulurés
+        vec2 e = abs(vec2(abs(q.x) - 17.0, q.y - 8.0)) - vec2(13.5, 4.3); float f = max(e.x, e.y); return abs(f) < 0.55 ? 25 : c;
+    }
+    if (gPart == 27 && n.z < -0.7) {                     // tiroirs
         float f = mod(q.y - 1.0, 5.0); if (f < 0.9) return 25;
         return length(vec2(q.x - 26.0, f - 2.9)) < 1.1 ? 41 : c;
     }

@@ -55,7 +55,7 @@ ShellRoot {
             Region { item: chat.open ? chat : null }
             Region { item: thing.visible && !host.away ? thing : null }
             Region { item: wheel.open ? wheel : null }
-            Region { item: anywhere.visible ? anywhere : seek.blocks ? seek : null }
+            Region { item: anywhere.visible ? anywhere : seek.blocks || host.grabbing ? seek : null }     // en main : sinon, sur un bureau vide, Hyprland lâche dès que le curseur le devance
         }
 
         HyprlandFocusGrab { windows: [win]; active: chat.open; onCleared: chat.open = false }

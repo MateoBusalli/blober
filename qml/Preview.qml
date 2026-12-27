@@ -83,7 +83,7 @@ Item {
             if (id === "chute" && p.gesture === "ballon" && u > 2.4 && p.holding) p.pokeProp()                // on le crève pour de vrai
             if (id === "flaque" && p.slide < 0 && p.body.grounded && u > 1.9 && u < 2) { p.slide = 40; p.slideV = 0 }
             if (id === "rends" && p.loose && p.loose.held) { p.loose.tx = p.body.w / 2 + 48 * Math.cos(u * 1.6); p.loose.ty = 62 + 14 * Math.sin(u * 3.2); if (u > 5) p.letGo() }
-            const last = { rappel: 8, repos: 9, disco: 20, arrivee: 8.6, manette: 24, cherche: 11.6, trouve: 6.4, bureau: 32, compile: 17, mdp: 12, motus: 2.6, push: 4.4, dj: 24, canape: 26, rends: 7, secoue: 7, fonte: 5, dodo: 8, flaque: 4, pause: 8, panique: 6, ecrase: 2.6 }[id] ?? (id.startsWith("forme_") ? 6 : 0)
+            const last = { rappel: 8, repos: 9, disco: 20, arrivee: 8.6, manette: 24, cherche: 11.6, trouve: 6.4, bureau: 32, compile: 17, mdp: 12, motus: 3, push: 4.8, dj: 24, canape: 26, rends: 7, secoue: 7, fonte: 5, dodo: 8, flaque: 4, pause: 8, panique: 6, ecrase: 2.6 }[id] ?? (id.startsWith("forme_") ? 6 : 0)
             if (last ? u > last : !p.gesture && u > 0.5) { phase = "pause"; since = p.clock }
         } else if (phase === "pause" && u > (id === "f_boum" || id === "chute" ? 2.5 : 0.7)) play(id)
     }
@@ -91,7 +91,7 @@ Item {
 
     // Vignettes : chaque animation avancée jusqu'à son meilleur moment, puis photographiée (./slime.sh thumbs DOSSIER).
     readonly property var best: ({ courrier: 1.75, facteur: 3.9, ouvre: 0.95, rappel: 2.5, compris: 0.8, repos: 4, disco: 2.2, arrivee: 5.0, batterie: 3.6, recharge: 1.5, ventilo: 1.5, bouillir: 1.6, manette: 3, discret: 2, chuchote: 1.2, libre: 0.75, rebord: 3, suspendu: 3, vide: 0.5, loupe: 4, jumelles: 3, ballon: 3, carnet: 3, tasse: 1.7, donut: 1.2, toupie: 0.9, eternue: 1.7, idee: 0.8, hoquet: 1.15, saute: 0.42, sursaut: 0.25, brule: 0.3, vole_bouchee: 0.4, rate: 0.3, gobe: 0.2, degonfle: 0.6, dj: 2, lacher: 1.35, drop: 0.45, canape: 3,
-        chut: 1.3, frayeur: 0.3, f_boule: 0.5, f_cylindre: 0.2, f_pyramide: 3, f_etoile: 0.12, f_donut: 0.3, f_boum: 0.3, f_champignon: 0.6, forme_fusee: 0.2, forme_fantome: 0.9, forme_boule: 0.4, f_fusee: 0.8, f_mange: 1, f_canard: 0.4, f_cactus: 1.6, repas: 0.32, ecrase: 0.42, flaque: 2.3, fonte: 2.5, dodo: 4, secoue: 0.82, hat: 0.9, panique: 2.2, malade: 2.6, rends: 1.2, chute: 2.55, cherche: 5, trouve: 4.3, bureau: 3, compile: 3, plantage: 2.05, mdp: 2, motus: 1, deverrouille: 1.8, push: 1.6, pause: 2.2, merci: 0.5, rafale: 0.6,
+        chut: 1.3, frayeur: 0.3, f_boule: 0.5, f_cylindre: 0.2, f_pyramide: 3, f_etoile: 0.12, f_donut: 0.3, f_boum: 0.3, f_champignon: 0.6, forme_fusee: 0.2, forme_fantome: 0.9, forme_boule: 0.4, f_fusee: 0.8, f_mange: 1, f_canard: 0.4, f_cactus: 1.6, repas: 0.32, ecrase: 0.42, flaque: 2.3, fonte: 2.5, dodo: 4, secoue: 0.82, hat: 0.9, panique: 2.2, malade: 2.6, rends: 1.2, chute: 2.55, cherche: 5, trouve: 4.3, bureau: 3, compile: 3, plantage: 2.05, mdp: 6.8, motus: 1.2, deverrouille: 1.5, push: 1, pause: 2.2, merci: 0.5, rafale: 0.6,
         eblouit: 0.5, cling: 0.4, raccroche: 0.7, larsen: 0.5, salut: 0.8, oui: 0.14, non: 0.13, shrug: 0.9, pollen: 1.2, panne: 2.6 })
     property var todo: []
     function shoot(dir, only) { manual = true; todo = only ? only.split(",") : Library.ITEMS.map(i => i.id); next(dir) }

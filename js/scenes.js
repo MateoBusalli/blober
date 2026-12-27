@@ -227,26 +227,33 @@ var SCENES = {
         else if (u < 4.3) { o.L = D(-10, 21, 31); o.R = D(6, 21, 31); o.face = "bored"; o.gaze = [0, 0] }
         else { o.L = D(-10, 21, 31); o.R = D(6, 21, 31); o.face = "smirk"; o.gaze = [0, 0]; if (c.at(4.32)) c.emit("etoile", 14 * s, 6, 0.8, 0, 30) }
         return o } },
-    // Un mot de passe est attendu : il montre le cadenas, et ne regarde pas. Enfin, presque.
-    mdp: { T: 1e9, f: (u, T, c) => { const v = u % 7.5, peek = u > 3 ? pulse(v, 4.6, 6, 0.18) : 0, bored = u > 40
+    // Un mot de passe est attendu : il se retourne, le cadenas dans le dos, et ne regarde pas. Enfin, presque.
+    mdp: { T: 1e9, f: (u, T, c) => { const v = (u - 1.6) % 8, late = u > 1.6, peek = late ? ramp(v, 4.2, 4.7) * (1 - ramp(v, 6, 6.5)) : 0, back = ramp(u, 0.75, 1.5), bored = u > 40, s = c.side
         if (c.at(0.05)) c.emit("!", 0, 46, 0.9, 0, 10)
-        if (peek > 0.5 && c.every(0.5)) c.emit("goutte", -16, 20, 0.7, -30, 40, -220)
-        if (bored && c.every(3)) c.emit("points", 0, 46, 1.4, 0, 8)
-        const cover = u < 0.9 ? 0 : 1 - peek
-        return { R: [29, 2 + 1.5 * sin(u * 2), 20], prop: [CADENAS, 0], turn: [0.35 * sin(u * 1.4), 0, 0.08 * sin(u * 2.3)], L: mix([-24, -6, 22], [-3, 7, 32], cover), lean: -3 * cover + 5 * peek,
-            face: u < 0.9 ? "surprised" : cover > 0.6 ? "asleep" : "peer", gaze: peek > 0.5 ? [1.2, 0.4] : [0, 0] } } },
-    motus: { T: 2.6, f: (u, T, c) => ({ R: [5, -5, 32], L: [-28, 2, 20], propL: [CADENAS, 0], turnL: [0.2, 0, 0.1 * sin(u * 9)], yaw: 0.4 * sin(u * 9) * (1 - ramp(u, 1.8, 2.3)), face: "annoyed", gaze: [0, 0] }) },      // il ne dira rien
-    deverrouille: { T: 3, f: (u, T, c) => { const k = ramp(u, 0.5, 0.9), turn = ramp(u, 0.9, 1.2), open = ramp(u, 1.25, 1.45), done = u > 1.45
-        if (c.at(1.3)) { c.push(0, 120); for (let i = 0; i < 5; i++) c.emit(i % 2 ? "etoile" : "eclat", c.rand(-18, 18), 20, 0.9, c.rand(-70, 70), c.rand(50, 120), -160) }
-        return { L: done ? [-29, 16 + 3 * sin(u * 14), 14] : mix([-26, -4, 24], [-14, -3, 33], 0), prop: [CLE, 0], turn: [0, 0, done ? 0.5 : 0.1 * sin(u * 30) * turn], R: done ? [31, 8, 18] : mix([33, 0, 26], [22, -2, 33], k),
-            propL: [CADENAS, open], turnL: [0.15, 0, 0], face: done ? "happy" : "focused", gaze: done ? [0, 0] : [0.2, 1.2], free: true } } },
-    push: { T: 4, f: (u, T, c) => { const s = c.side, go = u > 2.7, k = Math.max(0, sin(u * 5))                                                                   // git push : il pousse, pour de vrai
-        if (!go && c.every(0.4)) c.emit("goutte", -10 * s, 26, 0.7, -50 * s, 60, -240)
-        if (c.at(2.7)) c.ship(s)
-        const o = go ? { R: [30, 20 + 3 * sin(u * 15), 12], L: [-30, 20 + 3 * sin(u * 15 + 1), 12], face: "happy", gaze: [0.5 * s, -1.4] }
-            : { face: "focused", lean: (9 + 4 * k) * s, gaze: [s, 0.6], shake: 0.5 * k, sx: 1 + 0.05 * k, yaw: 0.35 * s - 0.2 }
-        if (!go) { const main = [(38 + 3 * k) * s, -11, 14], other = [22 * s, 0, 28]; if (s > 0) { o.R = main; o.L = other; o.prop = [COLIS, 0]; o.turn = [0.4, 0, 0] } else { o.L = main; o.R = other; o.propL = [COLIS, 0]; o.turnL = [-0.4, 0, 0] } }
-        return o } },
+        if (peek > 0.9 && c.every(0.45)) c.emit("goutte", -14 * s, 22, 0.7, -35 * s, 40, -220)
+        if (bored && peek === 0 && c.every(3)) c.emit("points", 0, 46, 1.4, 0, 8)
+        const tap = peek ? 0 : Math.max(0, sin(u * 7)) * (v > 1 && v < 3 ? 1 : 0), y = -9 + 0.8 * sin(u * 1.7)
+        return { R: [2 * s, y, 33], prop: [CADENAS, 0], turn: [0.18 * sin(u * 1.2), 0, 0.05 * sin(u * 1.9)], L: [-15, y + 3 + 3 * tap, 30], yaw: s * (2.8 * back - 1.95 * peek) - 0.2 * back,
+            lean: s * 4 * peek, sy: 1 + 0.012 * sin(u * 1.9) + 0.05 * peek, tall: 0, face: u < 0.75 ? "surprised" : peek > 0.2 ? "peer" : "bored", gaze: peek > 0.2 ? [-0.9 * s, 0.2] : [0, 0] } } },
+    // Il ne dira rien : cadenas sur la bouche, et non de la tête.
+    motus: { T: 3, f: (u, T, c) => { const on = ramp(u, 0.5, 0.85) * (1 - ramp(u, 2.5, 2.8)), no = on > 0.9 ? sin((u - 0.85) * 8.5) : 0
+        if (c.at(0.85)) { c.push(0, 60); c.emit("eclat", 11, 2, 0.5, 30, 30); c.emit("eclat", -11, 2, 0.5, -30, 30) }
+        return { L: mix([-20, -10, 30], [0, -15, 33], on), propL: [CADENAS, 0], turnL: [0, 0, 0.05 * no], R: mix([22, -8, 24], [12, -12, 31], on), lean: 6 * no, face: "annoyed", gaze: [0.8 * no, 0], tall: 0 } } },
+    // La clé entre dans la serrure, tourne, et ça s'ouvre. Le cadenas est de trois quarts, la clé dans l'axe du trou.
+    deverrouille: { T: 3.6, f: (u, T, c) => { const inn = ramp(u, 0.75, 1.15), twist = ramp(u, 1.3, 1.6), open = ramp(u, 1.68, 1.8), joy = ramp(u, 2.05, 2.4), A = 0.8, n = [sin(A), 0, Math.cos(A)]
+        if (c.at(1.68)) { c.push(0, 110); for (let i = 0; i < 5; i++) c.emit(i % 2 ? "etoile" : "eclat", c.rand(-14, 14), 12, 0.9, c.rand(-70, 70), c.rand(50, 120), -160) }
+        const lock = [-9, -15 + 1.5 * twist * (1 - open), 28], far = 21 - 13 * inn, key = [lock[0] + n[0] * far, lock[1] + 4.6, lock[2] + n[2] * far]
+        return { L: mix(lock, [-31, 15 + 3 * sin(u * 13), 15], joy), propL: [CADENAS, open], turnL: [A * (1 - joy), 0, 0.12 * sin(u * 13) * joy], R: mix(key, [31, 15 + 3 * sin(u * 13 + 1), 15], joy), prop: [CLE, 0.25 * twist * (1 - joy)], turn: [-(Math.PI / 2 - A) * (1 - joy), 0, 0.7 * joy],
+            face: open < 0.5 ? "focused" : "happy", gaze: open < 0.5 ? [0, 1.3] : [0, 0], lean: 2 * twist * (1 - open), tall: 0, free: true } } },
+    // git push : il prend son commit à bout de bras, force, se tasse, et le propulse vers le cloud.
+    push: { T: 4.8, f: (u, T, c) => { const go = u > 2.75, n = clamp(Math.floor((u - 0.6) / 0.6), 0, 2), pump = u > 0.6 && u < 2.4 ? Math.pow(Math.max(0, sin((u - 0.6) / 0.6 * Math.PI)), 0.7) : 0, crouch = ramp(u, 2.35, 2.6) * (1 - ramp(u, 2.68, 2.78)), shot = ramp(u, 2.66, 2.8), out = ramp(u, 0, 0.45)
+        if (!go && u > 0.7 && c.every(0.4)) c.emit("goutte", u % 0.8 < 0.4 ? -24 : 24, 24, 0.7, u % 0.8 < 0.4 ? -45 : 45, 55, -240)
+        if (c.at(2.75)) { c.ship(1); c.push(0, 210); for (let i = 0; i < 5; i++) c.emit("vapeur", c.rand(-18, 18), -18, 0.7, c.rand(-70, 70), c.rand(0, 20)) }
+        if (c.at(3.7)) c.emit("etoile", 20, 30, 0.9, 10, 30)
+        if (go) { const k = ramp(u, 3.35, 3.6), w = 3 * sin(u * 13) * k; return { R: mix([8, 27, 24], [30, 17 + w, 14], k), L: mix([-8, 27, 24], [-30, 17 + w, 14], k), sy: 1 + 0.16 * (1 - ramp(u, 2.8, 3.2)), face: k > 0.5 ? "happy" : "surprised", gaze: [0, k > 0.5 ? 0 : -1.8], free: true, tall: 0 } }
+        const y = -17 + 6 * out + (5 + 2.5 * n) * pump + 3 * crouch + 23 * shot
+        return { R: [0, y, 35], prop: [COLIS, 0], turn: [0.35 * (1 - shot), 0, 0.05 * sin(u * 31) * pump], L: [-14, y + 1, 31], sy: 1 + 0.07 * pump - 0.24 * crouch + 0.2 * shot, sx: 1 - 0.03 * pump + 0.13 * crouch, shake: 0.8 * pump + 0.7 * crouch,
+            face: u < 0.5 ? "bored" : pump > 0.4 || crouch > 0.3 ? "puff" : "focused", gaze: [0, 0.9 - 1.6 * shot], tall: 0 } } },
     // Plus personne : il prend une grande inspiration, puis gonfle (la suite est dans Seek.qml).
     gonfle: { T: 1.2, f: (u, T, c) => { const k = ramp(u, 0.1, 0.65); return { big: 1 + 0.45 * k, sx: 1 + 0.12 * k, sy: 1 + 0.08 * k, face: "puff", gaze: [0, 0], shake: 1.2 * k, free: true } } },
 
