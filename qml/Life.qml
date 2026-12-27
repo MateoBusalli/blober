@@ -21,7 +21,7 @@ Item {
     signal opening()
 
     function open() {
-        if (phase === "open") { Hyprland.dispatch("focuswindow address:0x" + address); return }
+        if (phase === "open") { Quickshell.execDetached([Quickshell.shellPath("scripts/hypr.sh"), "focus", "0x" + address]); return }
         if (phase) return
         if (!host.pet.body) host.pet.tick(0.001)
         if (!host.pet.body) return
@@ -68,7 +68,7 @@ Item {
     }
     Skin { id: skin; visible: life.phase === "grow" || life.phase === "wait" || life.phase === "shrink"; smooth_: true; cell: life.host.cell }
 
-    // Hyprland : fenêtre flottante, sans bordure ni ombre ni animation (règle ajoutée en mémoire par closekey.sh), posée exactement sous la gelée.
+    // Hyprland : fenêtre flottante, sans bordure ni ombre ni animation (règle ajoutée en mémoire par hypr.sh), posée exactement sous la gelée.
     Connections {
         target: Hyprland
         enabled: life.phase !== ""
@@ -76,7 +76,7 @@ Item {
             if (e.name !== "openwindow" || life.phase !== "wait") return
             const p = e.data.split(","); if (p.slice(3).join(",") !== "Blober") return
             life.address = p[0]
-            Hyprland.dispatch("movewindowpixel exact " + (life.home.x + life.screenX) + " " + (life.home.y + life.screenY) + ",address:0x" + p[0]); swap.restart()
+            Quickshell.execDetached([Quickshell.shellPath("scripts/hypr.sh"), "move", "0x" + p[0], life.home.x + life.screenX, life.home.y + life.screenY]); swap.restart()
         }
     }
     Timer { id: swap; interval: 140; onTriggered: if (life.phase === "wait") { life.phase = "open"; follow.look() } }

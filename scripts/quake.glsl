@@ -1,5 +1,5 @@
 #version 300 es
-// Séisme : tout l'écran bouge d'un bloc (shader d'écran de Hyprland, voir quake.sh). S'éteint de lui-même après 11 s.
+// Séisme : tout l'écran bouge d'un bloc (shader d'écran de Hyprland, voir hypr.sh). S'éteint de lui-même après 11 s.
 precision highp float;
 in vec2 v_texcoord;
 layout(location = 0) out vec4 fragColor;

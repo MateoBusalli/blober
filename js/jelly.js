@@ -325,9 +325,9 @@ function squash(s, dt) {
         s.pullw += ((run - s.pullv) * 260 - s.pullw * 17) * h; s.pullv += s.pullw * h
         s.dragv += ((trail - s.drag) * 220 - s.dragv * 13) * h; s.drag += s.dragv * h
     }
-    const long = Math.max(0.68, 1 + (held ? 0.42 : 0.26) * s.pullv * calm)
+    const span = Math.max(0.68, 1 + (held ? 0.42 : 0.26) * s.pullv * calm)
     const thin = 1 - 0.56 * s.flat, wide = 1 + 0.72 * s.flat, side = s.press === "mur"
-    s.ex = s.sx * (side ? thin : wide) / long; s.ey = s.sy * (side ? wide : thin) * long
+    s.ex = s.sx * (side ? thin : wide) / span; s.ey = s.sy * (side ? wide : thin) * span
 }
 function droplets(s, dt) {
     for (const d of s.drops) {

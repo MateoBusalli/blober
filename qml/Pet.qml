@@ -399,15 +399,15 @@ Item {
             if ((held || carried) && kind) seatX = b.x                                                     // posé ou lancé : c'est là qu'il s'installe
             if (held || carried) moved = true
             else if (moved) { moved = false; if (Math.abs(b.x - decorX) > 4) { decor = 0; setup = 0; if (Scenes.SETS[gesture]) gesture = "" } }          // déplacé, même un peu : il réinstalle tout ici
-            const set = Scenes.SETS[gesture] ?? 0, long = still && clock - sinceSwitch > 45          // pause qui s'éternise : il range
-            if (set && (!name || long || set !== Scenes.SETS[name])) { gesture = ""; nextIdea = Math.max(nextIdea, clock + 6) }
+            const set = Scenes.SETS[gesture] ?? 0, over = still && clock - sinceSwitch > 45          // pause qui s'éternise : il range
+            if (set && (!name || over || set !== Scenes.SETS[name])) { gesture = ""; nextIdea = Math.max(nextIdea, clock + 6) }
             if (Scenes.SETS[gesture] && Math.abs(b.x - decorX) > 45) gesture = ""                          // emporté loin de son décor : il le réinstalle
-            if (base > 0 && name && !long && !still && !held && !carried) { leave(); return }                          // le décor se pose par terre
+            if (base > 0 && name && !over && !still && !held && !carried) { leave(); return }                          // le décor se pose par terre
             const aim = show_ ? b.w / 2 : kind === "video" ? (win.solo ? b.w / 2 : b.w - 58) : -1                                      // vidéo : toujours dans le coin en bas à droite
-            const near = Math.abs(b.x - decorX) < 45, stay = name && !long && decor === Scenes.SETS[name] && near && !held && !carried && !melting && !form && !(aim > 0 && Math.abs(aim - b.x) > 45)
+            const near = Math.abs(b.x - decorX) < 45, stay = name && !over && decor === Scenes.SETS[name] && near && !held && !carried && !melting && !form && !(aim > 0 && Math.abs(aim - b.x) > 45)
             setup = clamp(setup + (stay ? 2.6 : -4) * dt, 0, 1); if (!setup && !stay) decor = 0
             if (stay && aim > 0) { const k = 1 - Math.exp(-8 * dt); Jelly.shift(b, (aim - b.x) * k, 0); decorX += (aim - decorX) * k }      // calé pile dans le coin
-            if (!name || long || held || carried || melting || flying_() || loose || !b.grounded || clock < sulk || Scenes.SETS[gesture]) return
+            if (!name || over || held || carried || melting || flying_() || loose || !b.grounded || clock < sulk || Scenes.SETS[gesture]) return
             if (still && !decor) return
             if (gesture && !Scenes.IDEAS.includes(gesture)) return
             if (form) { formUntil = 0; form = ""; return }
@@ -617,7 +617,7 @@ Item {
                 desk: (x, y, z) => { const a = 0.5 * flank, C = Math.cos(a), S = Math.sin(a); return [x * C + z * S + decorX - b.x, y - b.y, z * C - x * S] },
                 ship: s => { const h = arms[s > 0 ? "R" : "L"]; loose = { id: Scenes.CAISSE, k: 0, x: h.x, y: h.y, tx: 0, ty: 0, vx: 40 * s, vy: 40, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" }; joints.idR = 0; joints.idL = 0; joints.useR = null; joints.useL = null },
                 show: { beat: beat, loud: loud, beats: beats, build: !!(win.work && win.work.building), paused: media.paused, since: win.work && win.work.building ? clock - buildAt : clock - sinceSwitch, side: b.x > b.w / 2 ? -1 : 1 },
-                boom: () => { if (win.quake && !win.solo) Quickshell.execDetached([Quickshell.shellPath("scripts/quake.sh")]); boomAt = clock; boomX = b.x; formUntil = 0; form = "" }, crash: () => { heading = boomX < b.w / 2 ? 1 : -1; b.tumble = true; b.grounded = false; Jelly.shift(b, boomX + heading * 60 - b.x, b.h + 40 - b.y); doom = true; diving = clock; sootUntil = clock + 9; nextIdea = clock + 12 },
+                boom: () => { if (win.quake && !win.solo) Quickshell.execDetached([Quickshell.shellPath("scripts/hypr.sh"), "quake"]); boomAt = clock; boomX = b.x; formUntil = 0; form = "" }, crash: () => { heading = boomX < b.w / 2 ? 1 : -1; b.tumble = true; b.grounded = false; Jelly.shift(b, boomX + heading * 60 - b.x, b.h + 40 - b.y); doom = true; diving = clock; sootUntil = clock + 9; nextIdea = clock + 12 },
                 tumble: () => { if (loose && loose.id !== Scenes.PELOTE) return; wind = Math.random() < 0.5 ? -1 : 1; loose = { id: Scenes.PELOTE, k: 0, x: wind > 0 ? -28 : b.w + 28, y: 60, vx: wind * 260, vy: 60, rot: 0, spin: 0, held: false, age: 0, rest: 0, from: "" } },
                 top: b.h - b.y, take: id => { joints.idR = id; joints.useR = { v: 1, s: 0 }; joints.kR = null; for (const i of [0, 1, 2]) joints["turnR" + i] = null },
                 letgo: () => { b.cling = false }, puddle: () => { b.press = "sol"; b.splat = Math.max(b.splat, 0.9) },

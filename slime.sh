@@ -23,7 +23,7 @@
 # ./slime.sh mood NOM | melt SEC | tall SEC | split NOMBRE | toss VX VY SPIN
 dir="$(cd "$(dirname "$0")" && pwd)"
 # Quickshell installé sur le système, sinon celui de nixpkgs.
-if bin="$(type -P qs || type -P quickshell)"; then qs() { "$bin" "$@"; }; else qs() { nix run nixpkgs#quickshell -- "$@"; }; fi
+if bin="$(type -P qs || type -P quickshell)"; then qs() { "$bin" "$@"; }; else qs() { nix --extra-experimental-features "nix-command flakes" run nixpkgs#quickshell -- "$@"; }; fi
 case "${1:-start}" in
   start)
     # Le pilote NVIDIA plante parfois en compilant un shader tout neuf : on vérifie qu'il est debout, sinon on relance.

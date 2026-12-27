@@ -12,8 +12,8 @@ var AUDIO_FILE = /\.(mp3|flac|ogg|opus|m4a|wav|aac|wma)(\?|$)/i
 function has(title, part) { const p = String(part || "").trim().slice(0, 40).toLowerCase(); return p.length > 2 && String(title).toLowerCase().includes(p) }
 
 function judge(p, windows) {
-    const app = String(p.app || ""), name = `${p.title || ""} ${p.artist || ""}`, short = p.length > 0 && p.length < 8
-    if (short) return null                                                       // bruit de notification, gif
+    const app = String(p.app || ""), name = `${p.title || ""} ${p.artist || ""}`, brief = p.length > 0 && p.length < 8
+    if (brief) return null                                                       // bruit de notification, gif
     if (!BROWSER.test(app)) {
         const w = windows.find(o => o.visible && (o.cls.toLowerCase().includes(app.toLowerCase()) || VIDEO_APP.test(o.cls)))
         if (!VIDEO_APP.test(app)) return { kind: "musique" }

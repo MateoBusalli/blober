@@ -29,7 +29,7 @@ Item {
     onTrackChanged: { const e = Ear.make(); e.t = ear.t; ear = e }
     Process {
         running: media.kind === "musique" && !media.paused
-        command: ["env", "-u", "LD_LIBRARY_PATH", "sh", "-c", "command -v cava >/dev/null && exec cava -p \"$0\"; exec nix run nixpkgs#cava -- -p \"$0\"", Quickshell.shellPath("scripts/cava.conf")]
+        command: ["env", "-u", "LD_LIBRARY_PATH", "sh", "-c", "command -v cava >/dev/null && exec cava -p \"$0\"; exec nix --extra-experimental-features 'nix-command flakes' run nixpkgs#cava -- -p \"$0\"", Quickshell.shellPath("scripts/cava.conf")]
         stdout: SplitParser {
             onRead: line => {
                 const v = line.split(";").slice(0, 12).map(Number); if (v.length < 12 || v.some(isNaN)) return

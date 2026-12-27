@@ -19,9 +19,9 @@ Item {
     property real force: 0
     property real reach: 1
     signal served()
-    property string closing: ""                 // fenêtre que l'utilisateur vient de fermer au clavier (closekey.sh), et quand
+    property string closing: ""                 // fenêtre que l'utilisateur vient de fermer au clavier (hypr.sh), et quand
     property real closedAt: 0
-    Component.onCompleted: Quickshell.execDetached([Quickshell.shellPath("scripts/closekey.sh")])
+    Component.onCompleted: Quickshell.execDetached([Quickshell.shellPath("scripts/hypr.sh"), "setup"])
 
     property string kept: ""
     property rect box: Qt.rect(0, 0, 1, 1)
@@ -34,7 +34,9 @@ Item {
         if (!active || busy || !w || !w.wayland || w.title === "Blober") return          // il ne se mange pas lui-même
         Hyprland.refreshToplevels()
         waiting = plain(w.address)
-        if (copy.captureSource !== w.wayland) copy.captureSource = w.wayland; else copy.captureFrame()
+        // Fenêtre redimensionnée pendant la copie : Quickshell abandonne sans prévenir. Toujours pas d'image au passage suivant : on repart de zéro.
+        if (copy.captureSource === w.wayland && copy.hasContent) copy.captureFrame()
+        else { copy.captureSource = null; copy.captureSource = w.wayland }
         settle.restart()
     }
     function serve() {
@@ -47,7 +49,7 @@ Item {
         target: Hyprland
         function onActiveToplevelChanged() { soon.restart() }
         function onRawEvent(e) {
-            if (e.name === "configreloaded") Quickshell.execDetached([Quickshell.shellPath("scripts/closekey.sh")])
+            if (e.name === "configreloaded") Quickshell.execDetached([Quickshell.shellPath("scripts/hypr.sh"), "setup"])
             else if (e.name === "custom" && e.data === "slime-close") { const w = Hyprland.activeToplevel; meal.closing = w ? meal.plain(w.address) : ""; meal.closedAt = Date.now() }
             else if (e.name === "closewindow" && meal.active && meal.plain(e.data) === meal.kept) {
                 settle.stop()
