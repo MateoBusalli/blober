@@ -1,83 +1,87 @@
 # Blober
 
-Un slime cubique détective, fedora et trench trop grand, qui vit sur ton bureau. Mi-goofy, mi-blasé.
+A cube-shaped slime detective in a fedora and an oversized trench coat, living on your desktop. Half goofy, half unimpressed.
 
-![Quelques animations](assets/apercu.png)
+![A few animations](assets/apercu.png)
 
-Il se promène, grimpe sur tes fenêtres et réagit à ce qui se passe sur le PC. Tu peux l'attraper, le lancer, l'écraser et lui voler ses objets.
+He wanders around, climbs on your windows and reacts to what happens on your PC. You can grab him, throw him, squash him and steal his props.
 
-## Installer
+Blober speaks French: his app, his replies and the installer are all in French for now.
+
+## Install
 
 ```sh
 git clone https://github.com/MateoBusalli/blober.git ~/.local/share/blober
 ~/.local/share/blober/install.sh
 ```
 
-L'installateur cherche ce qui manque, montre la commande qui l'installerait et attend ton accord. Il ajoute ensuite Blober au menu des applis et au démarrage, puis le lance. Le dossier doit rester à sa place : si tu le déplaces, relance `install.sh`.
+The installer looks for what is missing, shows the command that would install it and waits for your approval (`o` for yes). It then adds Blober to your app menu and to your session startup, and launches him. The folder has to stay where it is: if you move it, run `install.sh` again.
 
-| Commande | Effet |
+| Command | What it does |
 |---|---|
-| `./install.sh --check` | Vérifie sans rien changer |
-| `./install.sh --yes` | Installe sans rien demander |
-| `./install.sh --remove` | Retire Blober du menu et du démarrage |
-| `git pull && ./install.sh` | Met à jour |
+| `./install.sh --check` | Checks everything, changes nothing |
+| `./install.sh --yes` | Installs without asking |
+| `./install.sh --remove` | Removes Blober from the menu and from startup |
+| `git pull && ./install.sh` | Updates |
 
 ### Distributions
 
-| Distribution | Quickshell vient de |
+| Distribution | Where Quickshell comes from |
 |---|---|
-| NixOS, ou toute distribution avec nix | nixpkgs, récupéré au premier lancement |
-| Arch, Fedora, Debian (testing, sid), Void | Dépôts officiels |
+| NixOS, or any distribution with nix | nixpkgs, fetched on first launch |
+| Arch, Fedora, Debian (testing, sid), Void | Official repositories |
 | Ubuntu 26.04 | PPA `avengemedia/danklinux` |
-| openSUSE Tumbleweed | Dépôt `home:AvengeMedia:danklinux` |
+| openSUSE Tumbleweed | Repository `home:AvengeMedia:danklinux` |
 
-Ailleurs, installe toi-même [Quickshell](https://quickshell.org) (0.2.1 ou plus) et python3, puis lance `install.sh`. En option : cava (lumières en rythme) et dbus-monitor (courrier).
+Anywhere else, install [Quickshell](https://quickshell.org) (0.2.1 or later) and python3 yourself, then run `install.sh`. Optional: cava (lights that follow the beat) and dbus-monitor (mail delivery).
 
-### Bureaux
+### Desktops
 
-Blober est fait pour [Hyprland](https://hypr.land), avec une config en `hyprland.lua` ou en `hyprland.conf` (testé sur 0.55 et 0.57). Sur Sway, il s'affiche et son appli s'ouvre, mais il ne grimpe pas sur les fenêtres et ne les mange pas. GNOME ne permet pas ce genre d'affichage.
+Blober is made for [Hyprland](https://hypr.land), with either a `hyprland.lua` or a `hyprland.conf` config (tested on 0.55 and 0.57). On Sway he shows up and his app opens, but he doesn't climb on windows or eat them. GNOME doesn't support this kind of overlay.
 
-S'il ne revient pas au démarrage, ajoute la ligne que l'installateur affiche à la fin.
+If he doesn't come back when you log in, add the line the installer prints at the end.
 
-## Ce qu'il fait
+## What he does
 
-- **Musique** : il sort ses platines. **Vidéo** : son canapé rouge et du popcorn.
-- **Code** : il s'installe à son bureau. Il guette aussi les compilations, les `git push` et les demandes de mot de passe.
-- **Fermer une fenêtre** : il l'avale, si c'est toi qui la fermes avec ton raccourci (Super+Q ou un autre).
-- **Notifications** : il t'apporte une lettre.
-- **Rappels** : dis-lui « rappelle-moi dans 20 minutes de sortir le linge », il revient avec une pancarte.
-- **Pomodoro** : il bosse avec toi, puis s'étale sur l'écran pour forcer la pause.
-- **Batterie, chaleur, jeux, appels** : il fond, transpire, joue ou se fait tout petit.
-- **Clic droit** : la roue de ses formes. Chacune cache un easter egg.
+- **Music**: he gets his turntables out. **Video**: his red couch and some popcorn.
+- **Code**: he sits down at his desk. He also watches for builds, `git push` and password prompts.
+- **Closing a window**: he swallows it, if you are the one closing it with your keyboard shortcut (Super+Q or any other).
+- **Notifications**: he brings you a letter.
+- **Reminders**: tell him, in French, « rappelle-moi dans 20 minutes de sortir le linge » and he comes back holding a sign.
+- **Pomodoro**: he works alongside you, then spreads over the whole screen to force the break.
+- **Battery, heat, games, calls**: he melts, sweats, plays along or makes himself tiny.
+- **Right click**: the wheel of his shapes. Each one hides an easter egg.
 
-Tout se règle dans son appli : « Blober » dans le menu, ou `./slime.sh app`. Les autres commandes sont listées en haut de `slime.sh`.
+Everything is configured in his app: "Blober" in the menu, or `./slime.sh app`. The other commands are listed at the top of `slime.sh`.
 
-## Discuter avec lui
+## Talking to him
 
-Clique sur lui et écris. Par défaut, il utilise [Ollama](https://ollama.com) sur ton PC, avec le modèle `llama3.1:8b` (`ollama pull llama3.1:8b`). Pour un autre service, change `url` et `model` dans `config.json`, et mets la clé dans la variable d'environnement `PET_API_KEY`. Sans IA, tout le reste marche.
+Click him and type. By default he uses [Ollama](https://ollama.com) on your PC with the `llama3.1:8b` model (`ollama pull llama3.1:8b`). To use another OpenAI-compatible service, change `url` and `model` in `config.json` and put the key in the `PET_API_KEY` environment variable. Without an AI, everything else still works.
 
-## Un souci ?
+His personality, including the language he answers in, is the `persona` text in `config.json`.
 
-- **Il n'apparaît pas** : `./install.sh --check`, puis `systemctl --user status blober.service`.
-- **Il ne mange pas les fenêtres** : il repère le raccourci lié à `killactive` ou à `hl.dsp.window.close()`. Si le tien passe par une fonction Lua, ajoutes-y `hl.dispatch(hl.dsp.event("slime-close"))`.
-- **Il gêne** : l'interrupteur « Sur l'écran » de son appli le range.
+## Troubleshooting
 
-## Vie privée
+- **He doesn't show up**: run `./install.sh --check`, then `systemctl --user status blober.service`.
+- **He doesn't eat windows**: he looks for the shortcut bound to `killactive` or `hl.dsp.window.close()`. If yours goes through a Lua function, add `hl.dispatch(hl.dsp.event("slime-close"))` to it.
+- **He is in the way**: the « Sur l'écran » switch in his app puts him away.
 
-Il ne lit ni ce que tu tapes ni le texte de tes notifications, et n'ouvre jamais le micro ni la caméra : il voit seulement qu'ils servent. Pour danser en rythme, il écoute le son qui sort du PC, sans rien garder. La seule chose envoyée est ce que tu lui écris dans sa bulle, au service choisi dans `config.json`.
+## Privacy
 
-## Rangement
+He reads neither what you type nor the text of your notifications, and never opens the microphone or the camera: he only sees that they are in use. To dance in time, he listens to the sound your PC plays and keeps none of it. The only thing he sends is what you write in his speech bubble, to the service set in `config.json`.
 
-| Dossier | Contenu |
+## Layout
+
+| Folder | Contents |
 |---|---|
-| `shell.qml` | Point d'entrée : la fenêtre plein écran et les commandes |
-| `qml/` | Le moteur (`Pet.qml`), l'appli et les modules qui observent le PC |
-| `js/` | Physique, visages, animations (`scenes.js`), collection |
-| `shaders/` | Dessin en 3D, sources et versions compilées (`.qsb`) |
-| `scripts/` | Petits programmes lancés en fond |
-| `assets/` | Icône, police, vignettes de la collection |
-| `tools/` | Pour modifier Blober : `build.sh` recompile les shaders, `thumbs.sh` refait les vignettes |
+| `shell.qml` | Entry point: the fullscreen window and the commands |
+| `qml/` | The engine (`Pet.qml`), the app and the modules that watch the PC |
+| `js/` | Physics, faces, animations (`scenes.js`), collection |
+| `shaders/` | 3D drawing, sources and compiled versions (`.qsb`) |
+| `scripts/` | Small background programs |
+| `assets/` | Icon, font, collection thumbnails |
+| `tools/` | For modifying Blober: `build.sh` recompiles the shaders, `thumbs.sh` redoes the thumbnails |
 
-## Licence
+## License
 
-Blober est sous licence [AGPL-3.0](LICENSE). La police [Departure Mono](https://departuremono.com) est sous licence SIL OFL (`assets/fonts/`).
+Blober is licensed under [AGPL-3.0](LICENSE). The [Departure Mono](https://departuremono.com) font is under the SIL OFL license (`assets/fonts/`).
