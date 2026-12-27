@@ -78,4 +78,6 @@ Il ne lit ni ce que tu tapes ni le texte de tes notifications, et n'ouvre jamais
 | `assets/` | Icône, police, vignettes de la collection |
 | `tools/` | Pour modifier Blober : `build.sh` recompile les shaders, `thumbs.sh` refait les vignettes |
 
-La police [Departure Mono](https://departuremono.com) est sous licence SIL OFL (`assets/fonts/`).
+## Licence
+
+Blober est sous licence [AGPL-3.0](LICENSE). La police [Departure Mono](https://departuremono.com) est sous licence SIL OFL (`assets/fonts/`).
