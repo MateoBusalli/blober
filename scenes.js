@@ -41,8 +41,8 @@ var SCENES = {
         return { R: mix([30, -8, 16], e, up), L: mix([-30, -8, 16], [e[0] - 25, e[1], e[2]], up), prop: [JUMELLES, 0], turn: [0.12 * s, 0, 0], tall: 0.6, gaze: [s, 0], face: "surprised", hush: true } } },
     telephone: { T: 7, f: (u, T, c) => { const talk = sin(u * 13) + sin(u * 8.3) > 0.2 && (u % 3) > 1.1
         return { R: [25, 2, 20], prop: [COMBINE, 0], turn: [0.3, 0, 0.12 + 0.05 * sin(u * 2)], face: talk ? "talk" : (u % 3) < 1 ? "bored" : "", gaze: [-0.6, (u % 3) < 1 ? -0.8 : 0.3], lean: 3, sy: 1 + (talk ? 0.02 : 0) } } },
-    journal: { T: 8, f: (u, T, c) => { const peek = pulse(u, 3.4, 5, 0.25)
-        return { R: [27, -14 - 9 * peek, 29], L: [-22, -14 - 9 * peek, 29], prop: [JOURNAL, 0], turn: [0.05 * sin(u), 0.12, 0.03 * sin(u * 1.7)], gaze: peek > 0.5 ? [0, 0] : [sin(u * 2.4), 1.4], face: peek > 0.5 ? "peer" : "bored" } } },
+    journal: { T: 9, f: (u, T, c) => { const peek = pulse(u, 5, 6.5, 0.25), v = (u % 1.5) / 1.5, x = v < 0.82 ? v / 0.82 : 1 - (v - 0.82) / 0.18, row = Math.floor(u / 1.5) % 3      // ligne après ligne, sans sortir de la page
+        return { R: [23, -18 - 2 * peek, 29], L: [-14, -18 - 2 * peek, 29], prop: [JOURNAL, 0], turn: [0, 0.16, 0.02 * sin(u * 1.7)], yaw: 0, gaze: peek > 0.5 ? [0, -0.6] : [0.9 * x - 0.45, 1 + 0.3 * row], face: peek > 0.5 ? "peer" : "bored" } } },
 
     // --- pause
     tasse: { T: 6.5, f: (u, T, c) => { const s = Math.max(pulse(u, 1, 2.3, 0.35), pulse(u, 3.6, 5, 0.35))
